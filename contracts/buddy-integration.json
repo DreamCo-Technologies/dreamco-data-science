@@ -3,7 +3,7 @@
   "contract_status": "specification_only",
   "repository": "DreamCo-Technologies/dreamco-data-science",
   "coordinator": "DreamCo-Technologies/Dreamcobots",
-  "capability_id": "data.dataset_quality",
+  "capability_id": "data_science.python.dataset_quality",
   "discovery": {
     "mode": "read_only_manifest",
     "code_execution_during_discovery": false
