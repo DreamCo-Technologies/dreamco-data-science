@@ -1,0 +1,44 @@
+{
+  "schema": "dreamco.specialist_capability_manifest.v1",
+  "manifest_version": "1.0.0",
+  "repository": "DreamCo-Technologies/dreamco-data-science",
+  "name": "dreamco-data-science",
+  "capability_id": "dreamco.data_science",
+  "domain": "data_analytics",
+  "summary": "Data processing, statistical analysis, analytics, and machine-learning data workflows.",
+  "status": "catalogued",
+  "implementation_status": "not_verified",
+  "integration": {
+    "orchestrator": "DreamCo-Technologies/Dreamcobots",
+    "orchestrator_component": "Buddy OS / CommandCore",
+    "orchestration_owner": "Dreamcobots",
+    "local_orchestration": false,
+    "routing_contract": "dreamco.specialist_task.v1",
+    "result_contract": "dreamco.specialist_result.v1",
+    "contract_status": "pending",
+    "entrypoints": [],
+    "supported_operations": []
+  },
+  "capabilities": [
+    {
+      "id": "dreamco.data_science",
+      "description": "Data processing, statistical analysis, analytics, and machine-learning data workflows.",
+      "status": "catalogued",
+      "evidence_refs": []
+    }
+  ],
+  "security": {
+    "data_classification": "unclassified_until_review",
+    "policy_check_required": true,
+    "secrets": "never_commit_or_return_to_orchestrator",
+    "external_side_effects": "disabled_until_explicit_approval",
+    "paid_execution": "disabled_without_per_request_approval"
+  },
+  "verification": {
+    "runtime_verified": false,
+    "tests": [],
+    "benchmarks": [],
+    "last_verified_commit": null
+  },
+  "notes": "Manifest-only federation scaffold. This file does not claim that executable code, provider adapters, runtime endpoints, tests, or production capability are present. Buddy remains the sole orchestrator; implementation and contract tests must be added before routing."
+}
