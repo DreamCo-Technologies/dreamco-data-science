@@ -8,7 +8,7 @@
   "readiness": "review_pending",
   "entrypoint": "src/dreamco_data_science/analytics.py",
   "capability_ids": [
-    "data_science.python.dataset_quality"
+    "dreamco.data_science"
   ],
   "planned_scope": "Python, SQL, R, Julia and Scala data science; machine learning; scientific computing; reproducible analytics.",
   "implemented_capabilities": [
