@@ -1,0 +1,40 @@
+{
+  "contract_version": "1.0.0",
+  "contract_status": "specification_only",
+  "repository": "DreamCo-Technologies/dreamco-data-science",
+  "coordinator": "DreamCo-Technologies/Dreamcobots",
+  "capability_id": "dreamco.data_science",
+  "discovery": {
+    "mode": "read_only_manifest",
+    "code_execution_during_discovery": false
+  },
+  "invocation": {
+    "adapter_required": true,
+    "executable_adapter_available": false,
+    "approval": "explicit_per_invocation",
+    "input_output": "Dataset request: typed columns, schema and bounded sample; response: validation findings and descriptive metrics."
+  },
+  "safety": {
+    "policy": "Local/offline processing; no data exfiltration, remote training or silent dataset upload.",
+    "credentials": "none_by_default",
+    "network_access": "deny_by_default",
+    "hardware_access": "deny_by_default",
+    "production_writes": "deny_by_default"
+  },
+  "errors": [
+    "INVALID_REQUEST",
+    "CAPABILITY_UNAVAILABLE",
+    "APPROVAL_REQUIRED",
+    "TIMEOUT",
+    "EXECUTION_FAILED"
+  ],
+  "evidence_required": [
+    "unit_tests",
+    "integration_contract_tests",
+    "security_checks",
+    "immutable_commit_sha"
+  ],
+  "readiness": "review_pending",
+  "task_contract": "dreamco.specialist_task.v1",
+  "result_contract": "dreamco.specialist_result.v1"
+}

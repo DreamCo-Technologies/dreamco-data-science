@@ -1,0 +1,33 @@
+{
+  "schema_version": "1.1",
+  "repository": "DreamCo-Technologies/dreamco-data-science",
+  "capability_domain": "Python, SQL, R, Julia and Scala data science; machine learning; scientific computing; reproducible analytics.",
+  "implementation_language": "python",
+  "version": "0.1.0",
+  "status": "foundation",
+  "readiness": "review_pending",
+  "entrypoint": "src/dreamco_data_science/analytics.py",
+  "capability_ids": [
+    "dreamco.data_science"
+  ],
+  "planned_scope": "Python, SQL, R, Julia and Scala data science; machine learning; scientific computing; reproducible analytics.",
+  "implemented_capabilities": [
+    "Numeric dataset validation",
+    "Descriptive statistical summaries"
+  ],
+  "buddy_integration": {
+    "discovery": "read-only manifest discovery; do not execute repository code during discovery",
+    "credentials": "none required for local tests",
+    "execution_mode": "explicit opt-in; no autonomous hardware, cloud deployment, or production writes"
+  },
+  "validation": {
+    "pull_request_ci": true,
+    "unit_tests": true,
+    "security_posture": "least-privilege GitHub Actions token; no secrets in CI",
+    "promotion_requires": [
+      "passing CI",
+      "domain owner review",
+      "approved immutable commit SHA"
+    ]
+  }
+}

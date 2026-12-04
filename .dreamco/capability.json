@@ -1,0 +1,56 @@
+{
+  "schema": "dreamco.specialist_capability_manifest.v1",
+  "manifest_version": "1.0.0",
+  "repository": "DreamCo-Technologies/dreamco-data-science",
+  "name": "dreamco-data-science",
+  "capability_id": "dreamco.data_science",
+  "domain": "data_analytics",
+  "summary": "Offline dataset-quality profiling and numeric summary operations with missing-value and duplicate-row checks; no external data access or model training is claimed.",
+  "status": "implemented",
+  "implementation_status": "implemented_unverified",
+  "integration": {
+    "orchestrator": "DreamCo-Technologies/Dreamcobots",
+    "orchestrator_component": "Buddy OS / CommandCore",
+    "orchestration_owner": "Dreamcobots",
+    "local_orchestration": false,
+    "routing_contract": "dreamco.specialist_task.v1",
+    "result_contract": "dreamco.specialist_result.v1",
+    "contract_status": "pending",
+    "entrypoints": [
+      "src/dreamco_data_science/analytics.py"
+    ],
+    "supported_operations": [
+      "numeric_dataset_validation",
+      "descriptive_statistical_summaries"
+    ]
+  },
+  "capabilities": [
+    {
+      "id": "dreamco.data_science",
+      "description": "Numeric dataset validation; Descriptive statistical summaries",
+      "status": "implemented",
+      "evidence_refs": [
+        "src/dreamco_data_science/analytics.py",
+        "tests/test_analytics.py",
+        "tests/test_quality.py"
+      ]
+    }
+  ],
+  "security": {
+    "data_classification": "unclassified_until_review",
+    "policy_check_required": true,
+    "secrets": "never_commit_or_return_to_orchestrator",
+    "external_side_effects": "disabled_until_explicit_approval",
+    "paid_execution": "disabled_without_per_request_approval"
+  },
+  "verification": {
+    "runtime_verified": false,
+    "tests": [
+      "tests/test_analytics.py",
+      "tests/test_quality.py"
+    ],
+    "benchmarks": [],
+    "last_verified_commit": null
+  },
+  "notes": "Local Python dataset-quality and numeric-summary code with unit tests is present in the implementation PR. The current implementation is an offline utility, not a connected data lake, training pipeline, or central Buddy dispatch adapter; runtime integration remains pending."
+}
