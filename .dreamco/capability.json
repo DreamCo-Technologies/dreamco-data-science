@@ -5,9 +5,9 @@
   "name": "dreamco-data-science",
   "capability_id": "dreamco.data_science",
   "domain": "data_analytics",
-  "summary": "Data processing, statistical analysis, analytics, and machine-learning data workflows.",
-  "status": "catalogued",
-  "implementation_status": "not_verified",
+  "summary": "Dependency-free dataset profiling, bounded descriptive statistics, numeric validation, correlation analysis, and train/validation/test split leakage checks.",
+  "status": "implemented",
+  "implementation_status": "implemented_unverified",
   "integration": {
     "orchestrator": "DreamCo-Technologies/Dreamcobots",
     "orchestrator_component": "Buddy OS / CommandCore",
@@ -16,14 +16,24 @@
     "routing_contract": "dreamco.specialist_task.v1",
     "result_contract": "dreamco.specialist_result.v1",
     "contract_status": "pending",
-    "entrypoints": [],
-    "supported_operations": []
+    "entrypoints": [
+      "dreamco_data_science.profile_rows",
+      "dreamco_data_science.summarize",
+      "dreamco_data_science.pearson_correlation",
+      "dreamco_data_science.validate_split_integrity"
+    ],
+    "supported_operations": [
+      "dataset_profile",
+      "numeric_summary_and_quantiles",
+      "pearson_correlation",
+      "train_validation_test_split_integrity"
+    ]
   },
   "capabilities": [
     {
       "id": "dreamco.data_science",
-      "description": "Data processing, statistical analysis, analytics, and machine-learning data workflows.",
-      "status": "catalogued",
+      "description": "Reproducible data profiling, descriptive statistics, correlation and dataset split integrity checks.",
+      "status": "implemented",
       "evidence_refs": []
     }
   ],
@@ -40,5 +50,5 @@
     "benchmarks": [],
     "last_verified_commit": null
   },
-  "notes": "Manifest-only federation scaffold. This file does not claim that executable code, provider adapters, runtime endpoints, tests, or production capability are present. Buddy remains the sole orchestrator; implementation and contract tests must be added before routing."
+  "notes": "Dependency-free profiling and statistical validation primitives are implemented. Runtime verification remains false. No model training, causal inference, external data access, or private-row export is claimed; dataset rights, privacy review, split provenance, and model evaluation remain separate gates."
 }
