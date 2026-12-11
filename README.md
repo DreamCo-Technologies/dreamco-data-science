@@ -14,3 +14,10 @@ python -m unittest discover -s tests -v
 ```
 
 Use synthetic or owner-authorized data in tests. Dataset rights, split integrity, privacy review, and model evaluation remain separate gates.
+
+
+## Descriptive statistics and split integrity
+
+The analytics module provides finite numeric validation, mean/median/range, population variance and standard deviation, interpolated quartiles, Pearson correlation, and train/validation/test ID-overlap checks. It rejects booleans, non-numeric and non-finite observations, oversized input, empty splits, duplicate IDs, and cross-split leakage.
+
+These deterministic checks do not establish causality, dataset rights, privacy approval, or model quality. No model training or external data access is performed.
