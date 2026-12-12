@@ -1,0 +1,49 @@
+{
+  "schema_version": "1.1",
+  "repository": "DreamCo-Technologies/dreamco-data-science",
+  "capability_domain": "Python dataset profiling, descriptive statistics, correlation analysis, and train/validation/test split integrity.",
+  "implementation_language": "python",
+  "version": "0.2.0",
+  "status": "implemented_unverified",
+  "readiness": "review_pending",
+  "entrypoints": [
+    "dreamco_data_science.profile_rows",
+    "dreamco_data_science.validate_required_columns",
+    "dreamco_data_science.summarize",
+    "dreamco_data_science.quantile",
+    "dreamco_data_science.pearson_correlation",
+    "dreamco_data_science.validate_split_integrity"
+  ],
+  "capability_ids": [
+    "dreamco.data_science"
+  ],
+  "implemented_capabilities": [
+    "Dataset schema and missingness profiling",
+    "Duplicate-row detection",
+    "Required-column validation",
+    "Bounded finite numeric validation",
+    "Descriptive statistics and quantiles",
+    "Pearson correlation with constant-input guards",
+    "Train/validation/test split leakage checks",
+    "BuddyEnvelope signing and verification"
+  ],
+  "buddy_integration": {
+    "discovery": "read-only manifest discovery; do not execute repository code during discovery",
+    "credentials": "none required for local tests",
+    "execution_mode": "explicit opt-in; in-memory data only by default; no external data access or production writes",
+    "adapter_available": false
+  },
+  "validation": {
+    "build_system": "Python package",
+    "test_runner": "unittest",
+    "unit_tests": "defined; exact-head CI verification required",
+    "security_posture": "least-privilege GitHub Actions token; no secrets in CI",
+    "promotion_requires": [
+      "passing exact-head CI",
+      "domain owner review",
+      "dataset rights/privacy review for each real dataset",
+      "approved immutable commit SHA",
+      "sandbox execution receipt"
+    ]
+  }
+}
