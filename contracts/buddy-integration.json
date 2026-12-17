@@ -14,7 +14,8 @@
     "approval": "trusted host approval_verifier required for every invocation",
     "input_output": "Signed bounded task request; read-only aggregate profile/statistics/correlation/split-integrity result; no raw-row export.",
     "adapter_entrypoint": "dreamco_data_science.execute_task",
-    "replay_protection": "host-provided atomic persistent nonce consumer required"
+    "replay_protection": "host-provided atomic persistent nonce consumer required",
+    "result_authentication": "separate HMAC result-signing key and result_key_id; host verifies signature before accepting output"
   },
   "safety": {
     "policy": "Offline/in-memory processing by default; no remote data-store access, private-row export, model training, or production writes.",
@@ -23,7 +24,8 @@
     "hardware_access": "deny_by_default",
     "production_writes": "deny_by_default",
     "host_requirements": [
-      "HMAC key at least 32 bytes from host secret manager",
+      "host-managed HMAC task-verification key of at least 32 bytes",
+      "separate host-managed HMAC result-signing key of at least 32 bytes",
       "authenticated-principal approval verification",
       "atomic persistent nonce consumption",
       "exact running source commit pin"
