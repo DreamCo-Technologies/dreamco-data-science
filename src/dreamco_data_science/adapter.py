@@ -97,7 +97,7 @@ def verify_task_signature(task: dict[str, Any], signing_key: bytes) -> bool:
 
 
 def verify_result_signature(
-    result: dict[str, Any], signing_key: bytes, expected_key_id: str | None = None
+    result: dict[str, Any], signing_key: bytes, expected_key_id: str
 ) -> bool:
     try:
         _require_key(signing_key)
@@ -108,7 +108,9 @@ def verify_result_signature(
                 or not SHA_RE.fullmatch(result["source_commit"])
                 or result.get("status") != "success"):
             return False
-        if expected_key_id is not None and result.get("result_key_id") != expected_key_id:
+        if not isinstance(expected_key_id, str) or not KEY_ID_RE.fullmatch(expected_key_id):
+            return False
+        if result.get("result_key_id") != expected_key_id:
             return False
         signature = result.get("signature")
         if not isinstance(signature, str) or not HEX_SIGNATURE_RE.fullmatch(signature):
