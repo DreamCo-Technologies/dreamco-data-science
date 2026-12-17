@@ -53,7 +53,7 @@
   "validation": {
     "build_system": "Python package",
     "test_runner": "unittest",
-    "unit_tests": "passed on exact code/test commit 9d2dc522e0412bfa69b061b5bcc4258968b05676; subsequent changes are documentation/evidence metadata",
+    "unit_tests": "passed on exact code/test commit 7cb6ed5202e9f7afaf0e660d0c417ac042ae6548; subsequent changes are verification metadata only",
     "security_posture": "least-privilege GitHub Actions token; no secrets in CI",
     "promotion_requires": [
       "passing exact-head CI",
