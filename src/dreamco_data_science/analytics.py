@@ -9,11 +9,13 @@ MAX_OBSERVATIONS = 1_000_000
 def validate_numeric(values: Iterable[float]) -> list[float]:
     if isinstance(values, (str, bytes)):
         raise ValueError("numeric observations must be an iterable of numbers")
-    data = list(values)
+    data: list[float] = []
+    for value in values:
+        if len(data) >= MAX_OBSERVATIONS:
+            raise ValueError("dataset exceeds the observation limit")
+        data.append(value)
     if not data:
         raise ValueError("dataset must not be empty")
-    if len(data) > MAX_OBSERVATIONS:
-        raise ValueError("dataset exceeds the observation limit")
     if any(isinstance(value, bool) or not isinstance(value, (int, float)) for value in data):
         raise ValueError("observations must be numeric and must not be booleans")
     result = [float(value) for value in data]
@@ -73,20 +75,38 @@ def pearson_correlation(left: Iterable[float], right: Iterable[float]) -> float:
     return max(-1.0, min(1.0, result))
 
 
-def validate_split_integrity(train_ids: Iterable[str], validation_ids: Iterable[str], test_ids: Iterable[str]) -> dict[str, int]:
-    splits = {"train": list(train_ids), "validation": list(validation_ids), "test": list(test_ids)}
+def validate_split_integrity(
+    train_ids: Iterable[str],
+    validation_ids: Iterable[str],
+    test_ids: Iterable[str],
+) -> dict[str, int]:
+    sources = {"train": train_ids, "validation": validation_ids, "test": test_ids}
     seen: set[str] = set()
     counts: dict[str, int] = {}
-    for name, identifiers in splits.items():
-        if any(not isinstance(value, str) or not value.strip() for value in identifiers):
-            raise ValueError(f"{name} identifiers must be non-empty strings")
-        if len(identifiers) != len(set(identifiers)):
-            raise ValueError(f"duplicate identifiers within {name} split")
-        overlap = seen.intersection(identifiers)
-        if overlap:
-            raise ValueError(f"dataset leakage across splits: {name}")
-        seen.update(identifiers)
-        counts[name] = len(identifiers)
+    total_bytes = 0
+    total_count = 0
+    for name, identifiers in sources.items():
+        if isinstance(identifiers, (str, bytes)):
+            raise ValueError(f"{name} identifiers must be an iterable of strings")
+        local: set[str] = set()
+        count = 0
+        for value in identifiers:
+            if total_count >= MAX_OBSERVATIONS:
+                raise ValueError("split identifiers exceed the observation limit")
+            if not isinstance(value, str) or not value.strip() or len(value) > 8_192:
+                raise ValueError(f"{name} identifiers must be non-empty strings of at most 8192 characters")
+            total_bytes += len(value.encode("utf-8"))
+            if total_bytes > 8 * 1024 * 1024:
+                raise ValueError("split identifiers exceed the aggregate size limit")
+            if value in local:
+                raise ValueError(f"duplicate identifiers within {name} split")
+            if value in seen:
+                raise ValueError(f"dataset leakage across splits: {name}")
+            local.add(value)
+            seen.add(value)
+            count += 1
+            total_count += 1
+        counts[name] = count
     if not counts["train"] or not counts["validation"] or not counts["test"]:
         raise ValueError("train, validation, and test splits must all be non-empty")
     return counts
