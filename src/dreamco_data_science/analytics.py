@@ -4,6 +4,7 @@ import math
 from typing import Iterable
 
 MAX_OBSERVATIONS = 1_000_000
+MAX_OUTLIER_INDICES = 1_000
 
 
 def validate_numeric(values: Iterable[float]) -> list[float]:
@@ -182,6 +183,8 @@ def welch_group_comparison(control: Iterable[float], treatment: Iterable[float])
     treatment_term = treatment_variance / len(treatment_values)
     standard_error_squared = control_term + treatment_term
     difference = treatment_mean - control_mean
+    if not all(math.isfinite(value) for value in (control_mean, treatment_mean, control_variance, treatment_variance, difference, standard_error_squared)):
+        raise ValueError("group comparison statistics overflowed finite numeric bounds")
     if standard_error_squared == 0.0:
         statistic = None
         degrees_freedom = float(len(control_values) + len(treatment_values) - 2)
@@ -195,6 +198,8 @@ def welch_group_comparison(control: Iterable[float], treatment: Iterable[float])
             + treatment_term * treatment_term / (len(treatment_values) - 1)
         )
         degrees_freedom = standard_error_squared * standard_error_squared / denominator
+        if not math.isfinite(degrees_freedom) or degrees_freedom <= 0.0:
+            raise ValueError("Welch degrees of freedom are not finite and positive")
         beta_x = degrees_freedom / (degrees_freedom + statistic * statistic)
         p_value = _regularized_incomplete_beta(beta_x, degrees_freedom / 2.0, 0.5)
     return {
@@ -222,13 +227,22 @@ def detect_iqr_outliers(values: Iterable[float], multiplier: float = 1.5) -> dic
     spread = q3 - q1
     lower = q1 - float(multiplier) * spread
     upper = q3 + float(multiplier) * spread
-    indices = [index for index, value in enumerate(data) if value < lower or value > upper]
+    if not all(math.isfinite(value) for value in (q1, q3, spread, lower, upper)):
+        raise ValueError("IQR fences overflowed finite numeric bounds")
+    indices: list[int] = []
+    outlier_count = 0
+    for index, value in enumerate(data):
+        if value < lower or value > upper:
+            outlier_count += 1
+            if len(indices) < MAX_OUTLIER_INDICES:
+                indices.append(index)
     return {
         "count": len(data),
         "q1": q1,
         "q3": q3,
         "lower_fence": lower,
         "upper_fence": upper,
-        "outlier_count": len(indices),
+        "outlier_count": outlier_count,
         "outlier_indices": indices,
+        "outlier_indices_truncated": outlier_count > len(indices),
     }
