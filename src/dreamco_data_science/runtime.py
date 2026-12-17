@@ -129,9 +129,20 @@ def create_adapter_router(
     ) -> dict[str, Any]:
         if request.headers.get("content-type", "").split(";", 1)[0].strip().lower() != "application/json":
             raise HTTPException(status_code=415, detail={"code": "JSON_REQUIRED"})
-        raw = await request.body()
-        if len(raw) > MAX_TASK_BYTES:
-            raise HTTPException(status_code=413, detail={"code": "PAYLOAD_TOO_LARGE"})
+        content_length = request.headers.get("content-length")
+        if content_length is not None:
+            try:
+                declared_length = int(content_length)
+            except ValueError:
+                raise HTTPException(status_code=400, detail={"code": "INVALID_CONTENT_LENGTH"})
+            if declared_length < 0 or declared_length > MAX_TASK_BYTES:
+                raise HTTPException(status_code=413, detail={"code": "PAYLOAD_TOO_LARGE"})
+        raw_buffer = bytearray()
+        async for chunk in request.stream():
+            raw_buffer.extend(chunk)
+            if len(raw_buffer) > MAX_TASK_BYTES:
+                raise HTTPException(status_code=413, detail={"code": "PAYLOAD_TOO_LARGE"})
+        raw = bytes(raw_buffer)
 
         def unique_object(pairs):
             result = {}
