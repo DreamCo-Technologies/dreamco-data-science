@@ -104,6 +104,20 @@ class BuddyAdapterTests(unittest.TestCase):
         ))
         self.assertEqual(splits["result"], {"train": 2, "validation": 1, "test": 1})
 
+    def test_welch_and_iqr_operations_are_allowlisted(self):
+        comparison = self.execute(make_task(
+            "welch_group_comparison",
+            {"control": [1, 2, 3, 4, 5], "treatment": [2, 3, 4, 5, 6]},
+            task_id="ds.task.0004", nonce="nonce_3123456789ABCDEF",
+        ))
+        self.assertAlmostEqual(comparison["result"]["two_sided_p_value"], 0.3465935, places=5)
+        self.assertFalse(comparison["result"]["causal_interpretation_supported"])
+        anomalies = self.execute(make_task(
+            "iqr_outliers", {"values": [1, 2, 3, 4, 100]},
+            task_id="ds.task.0005", nonce="nonce_4123456789ABCDEF",
+        ))
+        self.assertEqual(anomalies["result"]["outlier_indices"], [4])
+
     def test_invalid_signature_and_stale_commit_are_rejected(self):
         task = make_task("numeric_summary", {"values": [1, 2]})
         task["objective"] = "tampered after signing"
