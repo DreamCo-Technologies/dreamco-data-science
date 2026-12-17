@@ -21,3 +21,14 @@ Use synthetic or owner-authorized data in tests. Dataset rights, split integrity
 The analytics module provides finite numeric validation, mean/median/range, population variance and standard deviation, interpolated quartiles, Pearson correlation, and train/validation/test ID-overlap checks. It rejects booleans, non-numeric and non-finite observations, oversized input, empty splits, duplicate IDs, and cross-split leakage.
 
 These deterministic checks do not establish causality, dataset rights, privacy approval, or model quality. No model training or external data access is performed.
+
+
+## Governed Buddy task adapter
+
+The package now exposes a bounded, read-only task adapter at `dreamco_data_science.execute_task`. It supports four allowlisted operations: dataset profiling, numeric summaries, Pearson correlation, and train/validation/test split-integrity checks.
+
+Task and result schemas are in `contracts/specialist-task.v1.schema.json` and `contracts/specialist-result.v1.schema.json`. Requests require an HMAC signature, key ID, exact target commit, short expiry, nonce, and per-invocation approval. Results are signed and include task/input hashes. Sensitive-looking and explicitly declared columns suppress distinct and numeric summaries.
+
+The host must supply an authenticated approval verifier, a persistent atomic nonce consumer, a managed HMAC key of at least 32 bytes, and the exact expected source commit. The adapter fails closed when any host control is absent. It has no network, filesystem, model-training, or production-write capability.
+
+**Runtime status remains unverified** until Buddy's real authenticated host mounts this adapter and emits a sandbox receipt on the exact approved SHA.
