@@ -42,3 +42,10 @@ The host must inject:
 - the exact source commit SHA that is actually running.
 
 Discovery remains read-only and does not execute repository code. The adapter returns aggregate results and signed provenance hashes, never source rows. Missing host dependencies fail closed. The adapter's existence does not establish central Buddy runtime integration or production readiness.
+
+
+### Statistical interpretation limits
+
+- Welch comparison assumes independent observations and returns a two-sided p-value. It does not verify random assignment, does not apply a multiple-comparison correction, and does not authorize a causal conclusion.
+- IQR anomaly detection returns fences and a capped set of row positions; it never returns outlier cell values.
+- Neither operation replaces experiment design/power analysis, seasonality-aware anomaly models, independent holdout evaluation, or owner-approved interpretation.
