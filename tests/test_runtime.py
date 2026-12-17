@@ -153,6 +153,14 @@ class AdapterRouterTests(unittest.TestCase):
         self.assertEqual(non_finite.status_code, 422)
         self.assertEqual(non_finite.json()["detail"]["code"], "INVALID_REQUEST")
 
+        deeply_nested = client.post(
+            url,
+            content='{"key_id":"task-key-v1","nested":' + ("[" * 2_000) + "0" + ("]" * 2_000) + "}",
+            headers={"content-type": "application/json"},
+        )
+        self.assertEqual(deeply_nested.status_code, 422)
+        self.assertEqual(deeply_nested.json()["detail"]["code"], "INVALID_REQUEST")
+
     def test_http_adapter_fails_closed_for_missing_principal_or_runtime(self):
         client, principal = self.build_client()
         principal["value"] = SimpleNamespace(tenant_id="", user_id="user-a")
