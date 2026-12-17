@@ -39,6 +39,9 @@ class DataScienceTests(unittest.TestCase):
         self.assertTrue(verify_envelope(
             signed, b"l" * 32, "DreamCo-Technologies/dreamco-data-science"
         ))
+        with self.assertRaises(ValueError):
+            sign_envelope(envelope, b"short")
+        self.assertFalse(verify_envelope(signed, b"short", "DreamCo-Technologies/dreamco-data-science"))
 
     def test_required_field_completeness_is_reported(self):
         profile = profile_rows(
