@@ -15,6 +15,8 @@ MAX_PROFILE_CELLS = 2_000_000
 MAX_DISTINCT_PER_COLUMN = 2_000
 MAX_DISTINCT_TOTAL = 50_000
 MAX_STRING_LENGTH = 8_192
+MAX_PROFILE_VALUE_BYTES = 8 * 1024 * 1024
+MAX_COLUMN_NAME_LENGTH = 256
 SENSITIVE_NAME_PARTS = (
     "email", "phone", "mobile", "ssn", "social_security", "address",
     "birth", "dob", "token", "secret", "password", "credential",
@@ -92,6 +94,7 @@ def _validated_rows(rows: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
         raise ValueError("rows must be an iterable of row objects")
     data: list[dict[str, Any]] = []
     cells = 0
+    value_bytes = 0
     for row in rows:
         if len(data) >= MAX_PROFILE_ROWS:
             raise ValueError("dataset exceeds the row limit")
@@ -101,14 +104,20 @@ def _validated_rows(rows: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
         if cells > MAX_PROFILE_CELLS:
             raise ValueError("dataset exceeds the total cell limit")
         for key, value in row.items():
-            if not isinstance(key, str) or not key.strip():
-                raise ValueError("column names must be non-empty strings")
+            if not isinstance(key, str) or not key.strip() or len(key) > MAX_COLUMN_NAME_LENGTH:
+                raise ValueError("column names must be non-empty strings of at most 256 characters")
             if value is not None and not isinstance(value, (str, int, float, bool)):
                 raise ValueError("cell values must be scalar JSON values")
             if isinstance(value, float) and not math.isfinite(value):
                 raise ValueError("numeric cell values must be finite")
-            if isinstance(value, str) and len(value) > MAX_STRING_LENGTH:
-                raise ValueError("cell string exceeds the length limit")
+            if isinstance(value, str):
+                if len(value) > MAX_STRING_LENGTH:
+                    raise ValueError("cell string exceeds the length limit")
+                value_bytes += len(value.encode("utf-8"))
+            elif isinstance(value, (int, float, bool)):
+                value_bytes += 32
+            if value_bytes > MAX_PROFILE_VALUE_BYTES:
+                raise ValueError("dataset exceeds the aggregate value-size limit")
         data.append(row)
     return data
 
