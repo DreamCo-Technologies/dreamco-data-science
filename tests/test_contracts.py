@@ -28,7 +28,7 @@ class ContractConsistencyTests(unittest.TestCase):
         self.assertFalse(manifest["verification"]["runtime_verified"])
         self.assertEqual(
             manifest["verification"]["last_verified_commit"],
-            "9d2dc522e0412bfa69b061b5bcc4258968b05676",
+            "7cb6ed5202e9f7afaf0e660d0c417ac042ae6548",
         )
 
 
