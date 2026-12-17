@@ -153,6 +153,27 @@ class AdapterRouterTests(unittest.TestCase):
         self.assertEqual(non_finite.status_code, 422)
         self.assertEqual(non_finite.json()["detail"]["code"], "INVALID_REQUEST")
 
+    def test_http_adapter_fails_closed_for_missing_principal_or_runtime(self):
+        client, principal = self.build_client()
+        principal["value"] = SimpleNamespace(tenant_id="", user_id="user-a")
+        invalid_principal = client.post(
+            "/internal/v1/data-science/execute",
+            json=self.make_task(task_id="task-empty-tenant", nonce="nonce_3123456789ABCDEF"),
+        )
+        self.assertEqual(invalid_principal.status_code, 401)
+
+        app = FastAPI()
+        app.include_router(create_adapter_router(
+            principal_dependency=lambda: SimpleNamespace(tenant_id="tenant-a", user_id="user-a"),
+            runtime_dependency=lambda: None,
+        ))
+        unavailable = TestClient(app).post(
+            "/internal/v1/data-science/execute",
+            json=self.make_task(task_id="task-no-runtime", nonce="nonce_4123456789ABCDEF"),
+        )
+        self.assertEqual(unavailable.status_code, 503)
+        self.assertEqual(unavailable.json()["detail"]["code"], "RUNTIME_UNAVAILABLE")
+
     def test_http_adapter_uses_authenticated_principal_and_rejects_anonymous(self):
         app = FastAPI()
 
