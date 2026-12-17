@@ -19,7 +19,8 @@ SENSITIVE_NAME_PARTS = (
     "email", "phone", "mobile", "ssn", "social_security", "address",
     "birth", "dob", "token", "secret", "password", "credential",
     "account_number", "customer_name", "person_name", "salary", "income",
-    "medical", "diagnosis", "health_record",
+    "medical", "diagnosis", "health_record", "postal", "zip_code", "latitude", "longitude",
+    "location", "race", "ethnicity", "religion", "sexual_orientation",
 )
 
 
@@ -89,11 +90,11 @@ def _is_sensitive(name: str, explicit: set[str]) -> bool:
 def _validated_rows(rows: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
     if isinstance(rows, (str, bytes, dict)):
         raise ValueError("rows must be an iterable of row objects")
-    data = list(rows)
-    if len(data) > MAX_PROFILE_ROWS:
-        raise ValueError("dataset exceeds the row limit")
+    data: list[dict[str, Any]] = []
     cells = 0
-    for row in data:
+    for row in rows:
+        if len(data) >= MAX_PROFILE_ROWS:
+            raise ValueError("dataset exceeds the row limit")
         if not isinstance(row, dict):
             raise ValueError("every row must be an object")
         cells += len(row)
@@ -108,6 +109,7 @@ def _validated_rows(rows: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
                 raise ValueError("numeric cell values must be finite")
             if isinstance(value, str) and len(value) > MAX_STRING_LENGTH:
                 raise ValueError("cell string exceeds the length limit")
+        data.append(row)
     return data
 
 
@@ -118,6 +120,8 @@ def profile_rows(
 ) -> DatasetProfile:
     """Profile in-memory records without returning source-cell values."""
     data = _validated_rows(rows)
+    if isinstance(required_fields, (str, bytes)) or isinstance(sensitive_fields, (str, bytes)):
+        raise ValueError("field declarations must be iterables of column names")
     required = set(required_fields)
     explicit_sensitive = set(sensitive_fields)
     if any(not isinstance(field, str) or not field.strip() for field in required | explicit_sensitive):
@@ -186,6 +190,10 @@ def validate_required_columns(
     required: set[str],
 ) -> list[str]:
     data = _validated_rows(rows)
+    if isinstance(required, (str, bytes)):
+        raise ValueError("required columns must be a set of names")
+    if len(required) > MAX_PROFILE_COLUMNS:
+        raise ValueError("required column declaration exceeds the column limit")
     if any(not isinstance(field, str) or not field.strip() for field in required):
         raise ValueError("required column names must be non-empty strings")
     present = {key for row in data for key in row}
