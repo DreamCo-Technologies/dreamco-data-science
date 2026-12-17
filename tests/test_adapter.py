@@ -86,6 +86,8 @@ class BuddyAdapterTests(unittest.TestCase):
         self.assertNotIn("distinct_count", result["result"]["columns"]["email"])
         self.assertNotIn("alice@example.test", str(result))
         self.assertTrue(verify_result_signature(result, RESULT_KEY, RESULT_KEY_ID))
+        self.assertFalse(verify_result_signature(result, KEY, RESULT_KEY_ID))
+        self.assertFalse(verify_result_signature(result, RESULT_KEY, "wrong-result-key"))
 
     def test_numeric_summary_correlation_and_split_integrity(self):
         summary = self.execute(make_task("numeric_summary", {"values": [1, 2, 3, 4]}))
