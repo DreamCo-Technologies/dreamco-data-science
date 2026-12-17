@@ -25,7 +25,7 @@ These deterministic checks do not establish causality, dataset rights, privacy a
 
 ## Governed Buddy task adapter
 
-The package now exposes a bounded, read-only task adapter at `dreamco_data_science.execute_task`. It supports four allowlisted operations: dataset profiling, numeric summaries, Pearson correlation, and train/validation/test split-integrity checks.
+The package now exposes a bounded, read-only task adapter at `dreamco_data_science.execute_task`. It supports six allowlisted operations: dataset profiling, numeric summaries, Pearson correlation, train/validation/test split-integrity checks, Welch two-sample group comparison, and IQR anomaly detection.
 
 Task and result schemas are in `contracts/specialist-task.v1.schema.json` and `contracts/specialist-result.v1.schema.json`. Requests require an HMAC signature, key ID, exact target commit, short expiry, nonce, and per-invocation approval. Results are signed and include task/input hashes. Sensitive-looking and explicitly declared columns suppress distinct and numeric summaries.
 
