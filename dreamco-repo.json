@@ -42,7 +42,7 @@
     "host_dependencies": [
       "authenticated approval verifier",
       "atomic persistent nonce consumer",
-      "host-managed HMAC key",
+      "separate managed HMAC task-verification and result-signing keys",
       "exact source commit pin"
     ]
   },
