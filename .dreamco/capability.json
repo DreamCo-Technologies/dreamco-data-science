@@ -35,7 +35,7 @@
     "host_dependencies": [
       "authenticated approval_verifier",
       "atomic persistent consume_nonce",
-      "host-managed HMAC key",
+      "separate host-managed task-verification and result-signing HMAC keys",
       "exact expected commit SHA"
     ]
   },
@@ -57,7 +57,7 @@
   "security": {
     "data_classification": "caller_supplied_unclassified_until_host_policy_approval",
     "policy_check_required": true,
-    "secrets": "never_commit_or_return_to_orchestrator",
+    "secrets": "separate task-verification and result-signing keys remain in host secret manager; never return to orchestrator",
     "external_side_effects": "disabled_until_explicit_approval",
     "paid_execution": "disabled_without_per_request_approval",
     "approval": "host_authenticated_per_invocation",
