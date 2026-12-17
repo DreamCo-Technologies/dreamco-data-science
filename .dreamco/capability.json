@@ -75,7 +75,7 @@
       "tests/test_analytics.py"
     ],
     "benchmarks": [],
-    "last_verified_commit": "25127b14444ac76fb54c832ee7011d7e8f87428b"
+    "last_verified_commit": "9d2dc522e0412bfa69b061b5bcc4258968b05676"
   },
   "notes": "A local read-only task adapter is implemented but remains runtime-unverified. It requires a host-provided authenticated approval verifier, persistent atomic replay protection, HMAC key management, and exact commit pin. No central Buddy production integration, external data access, model training, or commercial data-rights approval is claimed."
 }
