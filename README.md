@@ -29,6 +29,6 @@ The package now exposes a bounded, read-only task adapter at `dreamco_data_scien
 
 Task and result schemas are in `contracts/specialist-task.v1.schema.json` and `contracts/specialist-result.v1.schema.json`. Requests require an HMAC signature, key ID, exact target commit, short expiry, nonce, and per-invocation approval. Results are signed and include task/input hashes. Sensitive-looking and explicitly declared columns suppress distinct and numeric summaries.
 
-The host must supply an authenticated approval verifier, a persistent atomic nonce consumer, a managed HMAC key of at least 32 bytes, and the exact expected source commit. The adapter fails closed when any host control is absent. It has no network, filesystem, model-training, or production-write capability.
+The host must supply an authenticated approval verifier, a persistent atomic nonce consumer, a separate managed HMAC task-verification and result-signing keys of at least 32 bytes each, and the exact expected source commit. The adapter fails closed when any host control is absent. It has no network, filesystem, model-training, or production-write capability.
 
 **Runtime status remains unverified** until Buddy's real authenticated host mounts this adapter and emits a sandbox receipt on the exact approved SHA.
