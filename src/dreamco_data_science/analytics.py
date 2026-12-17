@@ -211,7 +211,11 @@ def welch_group_comparison(control: Iterable[float], treatment: Iterable[float])
         "standard_error": standard_error,
         "t_statistic": statistic,
         "degrees_freedom": degrees_freedom,
+        "test": "welch_two_sample_t",
+        "alternative": "two-sided",
         "two_sided_p_value": min(1.0, max(0.0, p_value)),
+        "multiple_comparison_adjustment": "none",
+        "randomization_verified": False,
         "causal_interpretation_supported": False,
     }
 
