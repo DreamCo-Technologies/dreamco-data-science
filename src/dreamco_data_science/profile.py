@@ -33,6 +33,8 @@ class DatasetProfile:
     columns: dict[str, dict[str, Any]]
     duplicate_rows: int
     schema_sha256: str
+    missing_required_fields: list[str]
+    rows_missing_required_fields: int
 
 
 @dataclass(frozen=True)
@@ -191,7 +193,15 @@ def profile_rows(
     schema_hash = hashlib.sha256(
         json.dumps(schema_description, sort_keys=True, separators=(",", ":")).encode("utf-8")
     ).hexdigest()
-    return DatasetProfile(len(data), len(keys), columns, duplicate_rows, schema_hash)
+    missing_required = sorted(required - set(keys))
+    rows_missing_required = sum(
+        any(_is_missing(row.get(field)) for field in required)
+        for row in data
+    )
+    return DatasetProfile(
+        len(data), len(keys), columns, duplicate_rows, schema_hash,
+        missing_required, rows_missing_required,
+    )
 
 
 def validate_required_columns(
