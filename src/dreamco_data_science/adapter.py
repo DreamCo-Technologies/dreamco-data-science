@@ -33,11 +33,11 @@ TASK_FIELDS = {
     "inputs", "approval", "signature",
 }
 OPERATIONS = {"dataset_profile", "numeric_summary", "pearson_correlation", "split_integrity"}
-TASK_ID_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,127}\\Z")
-NONCE_RE = re.compile(r"[A-Za-z0-9_-]{16,128}\\Z")
-KEY_ID_RE = re.compile(r"[A-Za-z0-9._-]{1,64}\\Z")
-SHA_RE = re.compile(r"[0-9a-f]{40}\\Z")
-HEX_SIGNATURE_RE = re.compile(r"[0-9a-f]{64}\\Z")
+TASK_ID_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,127}\Z")
+NONCE_RE = re.compile(r"[A-Za-z0-9_-]{16,128}\Z")
+KEY_ID_RE = re.compile(r"[A-Za-z0-9._-]{1,64}\Z")
+SHA_RE = re.compile(r"[0-9a-f]{40}\Z")
+HEX_SIGNATURE_RE = re.compile(r"[0-9a-f]{64}\Z")
 
 
 class TaskValidationError(ValueError):
