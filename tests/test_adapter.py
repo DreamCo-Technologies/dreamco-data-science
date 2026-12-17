@@ -14,7 +14,9 @@ from dreamco_data_science.adapter import (
 
 
 KEY = b"dreamco-test-key-material-32-bytes!"
-KEY_ID = "dreamco-ci-2026-01"
+KEY_ID = "dreamco-task-ci-2026-01"
+RESULT_KEY = b"dreamco-result-key-material-32-bytes!!"
+RESULT_KEY_ID = "dreamco-result-ci-2026-01"
 COMMIT = "a" * 40
 NOW = datetime(2026, 12, 17, 12, 0, tzinfo=timezone.utc)
 
@@ -55,8 +57,10 @@ class BuddyAdapterTests(unittest.TestCase):
 
     def execute(self, task, **overrides):
         args = {
-            "signing_key": KEY,
+            "task_verification_key": KEY,
+            "result_signing_key": RESULT_KEY,
             "expected_key_id": KEY_ID,
+            "result_key_id": RESULT_KEY_ID,
             "expected_commit": COMMIT,
             "approval_verifier": self.approval_ok,
             "consume_nonce": self.consume_once,
@@ -81,7 +85,7 @@ class BuddyAdapterTests(unittest.TestCase):
         self.assertTrue(result["result"]["columns"]["email"]["sensitive"])
         self.assertNotIn("distinct_count", result["result"]["columns"]["email"])
         self.assertNotIn("alice@example.test", str(result))
-        self.assertTrue(verify_result_signature(result, KEY))
+        self.assertTrue(verify_result_signature(result, RESULT_KEY, RESULT_KEY_ID))
 
     def test_numeric_summary_correlation_and_split_integrity(self):
         summary = self.execute(make_task("numeric_summary", {"values": [1, 2, 3, 4]}))
@@ -149,7 +153,8 @@ class BuddyAdapterTests(unittest.TestCase):
                          task_id="ds.task.0002", nonce="nonce_1123456789ABCDEF")
         with self.assertRaises(TaskValidationError) as caught:
             execute_task(
-                task, signing_key=KEY, expected_key_id=KEY_ID,
+                task, task_verification_key=KEY, result_signing_key=RESULT_KEY,
+                expected_key_id=KEY_ID, result_key_id=RESULT_KEY_ID,
                 expected_commit=COMMIT, approval_verifier=None,
                 consume_nonce=self.consume_once, now=NOW,
             )
