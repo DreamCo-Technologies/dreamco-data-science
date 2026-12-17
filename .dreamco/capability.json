@@ -5,7 +5,7 @@
   "name": "dreamco-data-science",
   "capability_id": "dreamco.data_science",
   "domain": "data_analytics",
-  "summary": "Bounded privacy-aware dataset profiling, descriptive statistics, correlation, split-integrity validation, and signed per-invocation Buddy task adapter.",
+  "summary": "Bounded privacy-aware dataset profiling, descriptive statistics, Pearson correlation, Welch group comparison, IQR anomaly detection, split-integrity validation, and signed per-invocation Buddy task adapter.",
   "status": "implemented",
   "implementation_status": "implemented_unverified",
   "integration": {
@@ -23,13 +23,17 @@
       "dreamco_data_science.profile_rows",
       "dreamco_data_science.summarize",
       "dreamco_data_science.pearson_correlation",
-      "dreamco_data_science.validate_split_integrity"
+      "dreamco_data_science.validate_split_integrity",
+      "dreamco_data_science.welch_group_comparison",
+      "dreamco_data_science.detect_iqr_outliers"
     ],
     "supported_operations": [
       "dataset_profile",
       "numeric_summary",
       "pearson_correlation",
-      "split_integrity"
+      "split_integrity",
+      "welch_group_comparison",
+      "iqr_outliers"
     ],
     "adapter_available": true,
     "host_dependencies": [
