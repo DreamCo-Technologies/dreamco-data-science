@@ -44,7 +44,9 @@
         "dataset_profile",
         "numeric_summary",
         "pearson_correlation",
-        "split_integrity"
+        "split_integrity",
+        "welch_group_comparison",
+        "iqr_outliers"
       ]
     },
     "status": {
