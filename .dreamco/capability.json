@@ -1,11 +1,11 @@
 {
   "schema": "dreamco.specialist_capability_manifest.v1",
-  "manifest_version": "1.0.0",
+  "manifest_version": "1.1.0",
   "repository": "DreamCo-Technologies/dreamco-data-science",
   "name": "dreamco-data-science",
   "capability_id": "dreamco.data_science",
   "domain": "data_analytics",
-  "summary": "Dependency-free dataset profiling, bounded descriptive statistics, numeric validation, correlation analysis, and train/validation/test split leakage checks.",
+  "summary": "Bounded privacy-aware dataset profiling, descriptive statistics, correlation, split-integrity validation, and signed per-invocation Buddy task adapter.",
   "status": "implemented",
   "implementation_status": "implemented_unverified",
   "integration": {
@@ -15,8 +15,11 @@
     "local_orchestration": false,
     "routing_contract": "dreamco.specialist_task.v1",
     "result_contract": "dreamco.specialist_result.v1",
-    "contract_status": "pending",
+    "contract_status": "implemented_unverified",
     "entrypoints": [
+      "dreamco_data_science.execute_task",
+      "dreamco_data_science.sign_task",
+      "dreamco_data_science.verify_result_signature",
       "dreamco_data_science.profile_rows",
       "dreamco_data_science.summarize",
       "dreamco_data_science.pearson_correlation",
@@ -24,9 +27,16 @@
     ],
     "supported_operations": [
       "dataset_profile",
-      "numeric_summary_and_quantiles",
+      "numeric_summary",
       "pearson_correlation",
-      "train_validation_test_split_integrity"
+      "split_integrity"
+    ],
+    "adapter_available": true,
+    "host_dependencies": [
+      "authenticated approval_verifier",
+      "atomic persistent consume_nonce",
+      "host-managed HMAC key",
+      "exact expected commit SHA"
     ]
   },
   "capabilities": [
@@ -34,21 +44,34 @@
       "id": "dreamco.data_science",
       "description": "Reproducible data profiling, descriptive statistics, correlation and dataset split integrity checks.",
       "status": "implemented",
-      "evidence_refs": []
+      "evidence_refs": [
+        "src/dreamco_data_science/adapter.py",
+        "contracts/specialist-task.v1.schema.json",
+        "contracts/specialist-result.v1.schema.json",
+        "tests/test_adapter.py",
+        "tests/test_profile.py",
+        "tests/test_analytics.py"
+      ]
     }
   ],
   "security": {
-    "data_classification": "unclassified_until_review",
+    "data_classification": "caller_supplied_unclassified_until_host_policy_approval",
     "policy_check_required": true,
     "secrets": "never_commit_or_return_to_orchestrator",
     "external_side_effects": "disabled_until_explicit_approval",
-    "paid_execution": "disabled_without_per_request_approval"
+    "paid_execution": "disabled_without_per_request_approval",
+    "approval": "host_authenticated_per_invocation",
+    "replay_protection": "host_persistent_atomic_nonce_store_required"
   },
   "verification": {
     "runtime_verified": false,
-    "tests": [],
+    "tests": [
+      "tests/test_adapter.py",
+      "tests/test_profile.py",
+      "tests/test_analytics.py"
+    ],
     "benchmarks": [],
     "last_verified_commit": null
   },
-  "notes": "Dependency-free profiling and statistical validation primitives are implemented. Runtime verification remains false. No model training, causal inference, external data access, or private-row export is claimed; dataset rights, privacy review, split provenance, and model evaluation remain separate gates."
+  "notes": "A local read-only task adapter is implemented but remains runtime-unverified. It requires a host-provided authenticated approval verifier, persistent atomic replay protection, HMAC key management, and exact commit pin. No central Buddy production integration, external data access, model training, or commercial data-rights approval is claimed."
 }
