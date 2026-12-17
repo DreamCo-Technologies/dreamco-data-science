@@ -161,7 +161,7 @@ def create_adapter_router(
                 object_pairs_hook=unique_object,
                 parse_constant=reject_constant,
             )
-        except (UnicodeDecodeError, json.JSONDecodeError, ValueError):
+        except (UnicodeDecodeError, json.JSONDecodeError, ValueError, RecursionError):
             raise HTTPException(status_code=422, detail={"code": "INVALID_REQUEST"})
         if (
             not isinstance(getattr(principal, "tenant_id", None), str)
