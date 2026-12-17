@@ -33,7 +33,7 @@ python -m unittest discover -s tests -v
 
 ## Buddy task adapter
 
-The package exports a local read-only adapter through `dreamco_data_science.execute_task`. It accepts only the four operations listed in README.md and enforces a strict task shape, HMAC signature, key ID, exact target commit, short expiry, per-invocation host approval, and replay prevention.
+The package exports a local read-only adapter through `dreamco_data_science.execute_task`. It accepts only the six operations listed in README.md and enforces a strict task shape, HMAC signature, key ID, exact target commit, short expiry, per-invocation host approval, and replay prevention.
 
 The host must inject:
 - a trusted approval verifier tied to the authenticated principal and policy decision;
