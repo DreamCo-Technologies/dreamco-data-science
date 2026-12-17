@@ -152,11 +152,14 @@ def create_adapter_router(
                 result[key] = value
             return result
 
+        def reject_constant(value):
+            raise ValueError(f"non-finite JSON number: {value}")
+
         try:
             task = json.loads(
                 raw.decode("utf-8"),
                 object_pairs_hook=unique_object,
-                parse_constant=lambda value: (_ for _ in ()).throw(ValueError("non-finite JSON number")),
+                parse_constant=reject_constant,
             )
         except (UnicodeDecodeError, json.JSONDecodeError, ValueError):
             raise HTTPException(status_code=422, detail={"code": "INVALID_REQUEST"})
