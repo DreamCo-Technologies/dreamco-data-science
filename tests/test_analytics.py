@@ -39,6 +39,17 @@ class AnalyticsTests(unittest.TestCase):
         self.assertFalse(result["randomization_verified"])
         self.assertFalse(result["causal_interpretation_supported"])
 
+    def test_welch_zero_variance_does_not_fabricate_a_p_value(self):
+        equal = welch_group_comparison([5, 5, 5], [5, 5, 5])
+        shifted = welch_group_comparison([5, 5, 5], [7, 7, 7])
+        for result in (equal, shifted):
+            self.assertIsNone(result["t_statistic"])
+            self.assertIsNone(result["degrees_freedom"])
+            self.assertIsNone(result["two_sided_p_value"])
+            self.assertEqual(result["inference_status"], "undefined_zero_variance")
+            self.assertFalse(result["causal_interpretation_supported"])
+        self.assertEqual(shifted["difference_treatment_minus_control"], 2.0)
+
     def test_iqr_anomaly_detection_returns_positions_not_raw_values(self):
         result = detect_iqr_outliers([1, 2, 3, 4, 100])
         self.assertEqual(result["outlier_count"], 1)
