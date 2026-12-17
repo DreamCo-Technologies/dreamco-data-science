@@ -14,7 +14,10 @@ import json
 import re
 from typing import Any, Callable
 
-from .analytics import pearson_correlation, summarize, validate_split_integrity
+from .analytics import (
+    detect_iqr_outliers, pearson_correlation, summarize,
+    validate_split_integrity, welch_group_comparison,
+)
 from .profile import profile_rows
 
 TASK_SCHEMA = "dreamco.specialist_task.v1"
@@ -32,7 +35,7 @@ TASK_FIELDS = {
     "operation", "objective", "issued_at", "expires_at", "nonce", "key_id",
     "inputs", "approval", "signature",
 }
-OPERATIONS = {"dataset_profile", "numeric_summary", "pearson_correlation", "split_integrity"}
+OPERATIONS = {"dataset_profile", "numeric_summary", "pearson_correlation", "split_integrity", "welch_group_comparison", "iqr_outliers"}
 TASK_ID_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,127}\Z")
 NONCE_RE = re.compile(r"[A-Za-z0-9_-]{16,128}\Z")
 KEY_ID_RE = re.compile(r"[A-Za-z0-9._-]{1,64}\Z")
@@ -190,6 +193,25 @@ def _run_operation(operation: str, inputs: dict[str, Any]) -> dict[str, Any]:
             return {"pearson_r": pearson_correlation(inputs["left"], inputs["right"])}
         except (TypeError, ValueError, OverflowError) as exc:
             raise TaskValidationError("INVALID_DATA", "Correlation observations failed validation.") from exc
+    if operation == "welch_group_comparison":
+        if set(inputs) != {"control", "treatment"} or not isinstance(inputs["control"], list) or not isinstance(inputs["treatment"], list):
+            _fail("INVALID_REQUEST", "Welch comparison inputs do not match the operation contract.")
+        if max(len(inputs["control"]), len(inputs["treatment"])) > MAX_NUMERIC_TASK_VALUES:
+            _fail("PAYLOAD_TOO_LARGE", "Welch comparison exceeds the observation limit.")
+        try:
+            return welch_group_comparison(inputs["control"], inputs["treatment"])
+        except (TypeError, ValueError, OverflowError) as exc:
+            raise TaskValidationError("INVALID_DATA", "Group comparison observations failed validation.") from exc
+    if operation == "iqr_outliers":
+        if set(inputs) - {"values", "multiplier"} or not isinstance(inputs.get("values"), list):
+            _fail("INVALID_REQUEST", "IQR anomaly inputs do not match the operation contract.")
+        if len(inputs["values"]) > MAX_NUMERIC_TASK_VALUES:
+            _fail("PAYLOAD_TOO_LARGE", "IQR anomaly input exceeds the observation limit.")
+        multiplier = inputs.get("multiplier", 1.5)
+        try:
+            return detect_iqr_outliers(inputs["values"], multiplier)
+        except (TypeError, ValueError, OverflowError) as exc:
+            raise TaskValidationError("INVALID_DATA", "IQR anomaly observations failed validation.") from exc
     if operation == "split_integrity":
         expected = {"train_ids", "validation_ids", "test_ids"}
         if set(inputs) != expected or any(not isinstance(inputs[key], list) for key in expected):
