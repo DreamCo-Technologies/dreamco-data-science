@@ -1,7 +1,7 @@
 """Authenticated, bounded, read-only Buddy task adapter for DreamCo data science.
 
-The host supplies a trusted approval verifier and an atomic persistent nonce
-consumer. This module never accesses the network, filesystem, credentials store,
+The host supplies separate task-verification and result-signing keys, a trusted
+approval verifier and an atomic persistent nonce consumer. This module never accesses the network, filesystem, credentials store,
 or external data systems.
 """
 from __future__ import annotations
@@ -93,16 +93,27 @@ def verify_task_signature(task: dict[str, Any], signing_key: bytes) -> bool:
         return False
 
 
-def verify_result_signature(result: dict[str, Any], signing_key: bytes) -> bool:
+def verify_result_signature(
+    result: dict[str, Any], signing_key: bytes, expected_key_id: str | None = None
+) -> bool:
     try:
         _require_key(signing_key)
+        if (result.get("schema") != RESULT_SCHEMA
+                or result.get("capability_id") != CAPABILITY_ID
+                or result.get("target_repository") != REPOSITORY
+                or not isinstance(result.get("source_commit"), str)
+                or not SHA_RE.fullmatch(result["source_commit"])
+                or result.get("status") != "success"):
+            return False
+        if expected_key_id is not None and result.get("result_key_id") != expected_key_id:
+            return False
         signature = result.get("signature")
         if not isinstance(signature, str) or not HEX_SIGNATURE_RE.fullmatch(signature):
             return False
         unsigned = {key: value for key, value in result.items() if key != "signature"}
         expected = hmac.new(signing_key, _json_bytes(unsigned), hashlib.sha256).hexdigest()
         return hmac.compare_digest(expected, signature)
-    except (TaskValidationError, AttributeError):
+    except (TaskValidationError, AttributeError, KeyError):
         return False
 
 
@@ -197,8 +208,10 @@ def _run_operation(operation: str, inputs: dict[str, Any]) -> dict[str, Any]:
 def execute_task(
     task: dict[str, Any],
     *,
-    signing_key: bytes,
+    task_verification_key: bytes,
+    result_signing_key: bytes,
     expected_key_id: str,
+    result_key_id: str,
     expected_commit: str,
     approval_verifier: Callable[[dict[str, Any], dict[str, Any]], bool],
     consume_nonce: Callable[[str, str], bool],
@@ -210,17 +223,20 @@ def execute_task(
     principal and policy service. consume_nonce must atomically persist the
     task_id/nonce pair; an in-memory set is not production replay protection.
     """
-    _require_key(signing_key)
+    _require_key(task_verification_key)
+    _require_key(result_signing_key)
     if not callable(approval_verifier) or not callable(consume_nonce):
         _fail("HOST_POLICY_UNAVAILABLE", "Host approval and replay-protection services are required.")
     if not isinstance(expected_key_id, str) or not KEY_ID_RE.fullmatch(expected_key_id):
         _fail("KEY_UNAVAILABLE", "Host signing-key identifier is invalid.")
+    if not isinstance(result_key_id, str) or not KEY_ID_RE.fullmatch(result_key_id):
+        _fail("KEY_UNAVAILABLE", "Host result-signing key identifier is invalid.")
     if not isinstance(expected_commit, str) or not SHA_RE.fullmatch(expected_commit):
         _fail("COMMIT_UNAVAILABLE", "Host must pin the full expected source commit.")
     _validate_task_shape(task)
     if task["key_id"] != expected_key_id:
         _fail("INVALID_SIGNATURE", "Task signing-key identifier does not match the host key.")
-    if not verify_task_signature(task, signing_key):
+    if not verify_task_signature(task, task_verification_key):
         _fail("INVALID_SIGNATURE", "Task signature verification failed.")
     if task["target_commit"] != expected_commit:
         _fail("STALE_COMMIT", "Task target commit does not match the running specialist version.")
@@ -259,11 +275,12 @@ def execute_task(
         "source_commit": expected_commit,
         "operation": task["operation"],
         "status": "success",
-        "completed_at": current.isoformat(),
+        "completed_at": datetime.now(timezone.utc).isoformat(),
         "key_id": expected_key_id,
+        "result_key_id": result_key_id,
         "task_sha256": hashlib.sha256(_json_bytes(_unsigned_task(task))).hexdigest(),
         "input_sha256": hashlib.sha256(_json_bytes(task["inputs"])).hexdigest(),
         "result": result_data,
     }
-    signature = hmac.new(signing_key, _json_bytes(unsigned_result), hashlib.sha256).hexdigest()
+    signature = hmac.new(result_signing_key, _json_bytes(unsigned_result), hashlib.sha256).hexdigest()
     return {**unsigned_result, "signature": signature}
