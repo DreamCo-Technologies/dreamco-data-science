@@ -34,6 +34,9 @@ class AnalyticsTests(unittest.TestCase):
         self.assertAlmostEqual(result["difference_treatment_minus_control"], 1.0)
         self.assertAlmostEqual(result["t_statistic"], 1.0)
         self.assertAlmostEqual(result["two_sided_p_value"], 0.3465935, places=5)
+        self.assertEqual(result["test"], "welch_two_sample_t")
+        self.assertEqual(result["multiple_comparison_adjustment"], "none")
+        self.assertFalse(result["randomization_verified"])
         self.assertFalse(result["causal_interpretation_supported"])
 
     def test_iqr_anomaly_detection_returns_positions_not_raw_values(self):
