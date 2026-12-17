@@ -33,6 +33,9 @@ class ContractConsistencyTests(unittest.TestCase):
         manifest = json.loads((ROOT / ".dreamco/capability.json").read_text(encoding="utf-8"))
         self.assertEqual(set(manifest["integration"]["supported_operations"]), OPERATIONS)
         self.assertTrue(manifest["integration"]["adapter_available"])
+        self.assertTrue(manifest["integration"]["runtime_available"])
+        self.assertFalse(manifest["verification"]["runtime_verified"])
+        self.assertIn("dreamco_data_science.runtime.create_adapter_router", manifest["integration"]["entrypoints"])
         self.assertFalse(manifest["verification"]["runtime_verified"])
         self.assertEqual(
             manifest["verification"]["last_verified_commit"],
