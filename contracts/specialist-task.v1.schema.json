@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/DreamCo-Technologies/dreamco-data-science/blob/main/contracts/specialist-task.v1.schema.json",
+  "title": "DreamCo Specialist Task v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "task_id",
+    "capability_id",
+    "target_repository",
+    "target_commit",
+    "operation",
+    "objective",
+    "issued_at",
+    "expires_at",
+    "nonce",
+    "key_id",
+    "inputs",
+    "approval",
+    "signature"
+  ],
+  "properties": {
+    "schema": {
+      "const": "dreamco.specialist_task.v1"
+    },
+    "task_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+    },
+    "capability_id": {
+      "const": "dreamco.data_science"
+    },
+    "target_repository": {
+      "const": "DreamCo-Technologies/dreamco-data-science"
+    },
+    "target_commit": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "operation": {
+      "enum": [
+        "dataset_profile",
+        "numeric_summary",
+        "pearson_correlation",
+        "split_integrity",
+        "welch_group_comparison",
+        "iqr_outliers"
+      ]
+    },
+    "objective": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 8000
+    },
+    "issued_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "expires_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "nonce": {
+      "type": "string",
+      "minLength": 16,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9_-]+$"
+    },
+    "key_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[A-Za-z0-9._-]+$"
+    },
+    "inputs": {
+      "type": "object"
+    },
+    "approval": {
+      "type": "object"
+    },
+    "signature": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  }
+}

@@ -1,6 +1,6 @@
 {
-  "contract_version": "1.0.0",
-  "contract_status": "specification_only",
+  "contract_version": "1.2.0",
+  "contract_status": "implemented_unverified",
   "repository": "DreamCo-Technologies/dreamco-data-science",
   "coordinator": "DreamCo-Technologies/Dreamcobots",
   "capability_id": "dreamco.data_science",
@@ -10,29 +10,72 @@
   },
   "invocation": {
     "adapter_required": true,
-    "executable_adapter_available": false,
-    "approval": "explicit_per_invocation",
-    "input_output": "Bounded caller-supplied dataset rows and split identifiers; response contains schema/profile, missingness, duplicate counts, descriptive statistics, correlation, and split-integrity findings."
+    "executable_adapter_available": true,
+    "approval": "trusted host approval_verifier required for every invocation; receives task metadata and input hash only, never raw dataset inputs",
+    "input_output": "Signed bounded task request; read-only aggregate profile, descriptive statistics, correlation, group comparison, IQR anomaly, and split-integrity result; no raw-row export.",
+    "adapter_entrypoint": "dreamco_data_science.runtime.create_adapter_router",
+    "replay_protection": "SQLiteNonceStore for single-host runtime; host-provided shared atomic nonce consumer for multi-instance",
+    "result_authentication": "separate HMAC result-signing key and result_key_id; host verifies signature before accepting output",
+    "supported_operations": [
+      "dataset_profile",
+      "numeric_summary",
+      "pearson_correlation",
+      "split_integrity",
+      "welch_group_comparison",
+      "iqr_outliers"
+    ],
+    "core_executor": "dreamco_data_science.execute_task",
+    "http_endpoint": "/internal/v1/data-science/execute"
   },
   "safety": {
-    "policy": "Offline/in-memory processing by default; no remote data-store access, private-row export, model training, or production writes.",
+    "policy": "Offline/in-memory analytics by default; the authenticated HTTP runtime persists only one-time replay metadata and sends only task metadata plus an input hash to the approval policy.",
     "credentials": "none_by_default",
     "network_access": "deny_by_default",
     "hardware_access": "deny_by_default",
-    "production_writes": "deny_by_default"
+    "production_writes": "deny_by_default",
+    "host_requirements": [
+      "host-managed HMAC task-verification key of at least 32 bytes",
+      "separate host-managed HMAC result-signing key of at least 32 bytes",
+      "authenticated-principal approval verification",
+      "atomic persistent nonce consumption",
+      "exact running source commit pin",
+      "host authenticated-principal dependency and runtime dependency",
+      "approved HMAC key provider and exact commit configuration"
+    ],
+    "no_side_effects": "Core executor is read-only and in-memory; HTTP runtime writes only task/nonce replay metadata to the configured SQLite store. No source rows, model weights, or production records are written.",
+    "filesystem_access": "SQLiteNonceStore accesses only its configured local database file; analytics operations do not read or write dataset files."
   },
   "errors": [
     "INVALID_REQUEST",
+    "INVALID_SIGNATURE",
     "CAPABILITY_UNAVAILABLE",
     "APPROVAL_REQUIRED",
+    "STALE_COMMIT",
+    "TASK_EXPIRED",
+    "REPLAY_DETECTED",
+    "REPLAY_STORE_UNAVAILABLE",
+    "HOST_POLICY_UNAVAILABLE",
+    "PAYLOAD_TOO_LARGE",
+    "KEY_UNAVAILABLE",
     "TIMEOUT",
-    "EXECUTION_FAILED"
+    "EXECUTION_FAILED",
+    "WRONG_TARGET",
+    "INVALID_DATA",
+    "AUTHENTICATED_PRINCIPAL_REQUIRED",
+    "RUNTIME_UNAVAILABLE",
+    "JSON_REQUIRED"
   ],
   "evidence_required": [
     "unit_tests",
+    "exact_head_ci",
+    "buddy_intake_ci",
     "integration_contract_tests",
     "security_checks",
-    "immutable_commit_sha"
+    "immutable_commit_sha",
+    "host_sandbox_receipt",
+    "HTTP_runtime_tests",
+    "persistent_nonce_replay_tests",
+    "request_body_limit_tests"
   ],
   "readiness": "review_pending",
   "task_contract": "dreamco.specialist_task.v1",
