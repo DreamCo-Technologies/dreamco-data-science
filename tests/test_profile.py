@@ -72,6 +72,10 @@ class DataScienceTests(unittest.TestCase):
             profile_rows({"id": str(index)} for index in range(100_001))
         with self.assertRaises(ValueError):
             profile_rows({"payload": "x" * 8_000} for _ in range(1_100))
+        with self.assertRaises(ValueError):
+            profile_rows([], required_fields=(f"field-{index}" for index in range(501)))
+        with self.assertRaises(ValueError):
+            profile_rows([{"huge_integer": 1 << 5000}])
 
 
 if __name__ == "__main__":
