@@ -6,6 +6,8 @@ from dreamco_data_science.analytics import (
     summarize,
     validate_numeric,
     validate_split_integrity,
+    welch_group_comparison,
+    detect_iqr_outliers,
 )
 
 
@@ -26,6 +28,19 @@ class AnalyticsTests(unittest.TestCase):
         self.assertAlmostEqual(pearson_correlation([1, 2, 3], [2, 4, 6]), 1.0)
         with self.assertRaises(ValueError):
             pearson_correlation([1, 1], [2, 3])
+
+    def test_welch_group_comparison_reports_two_sided_p_value_without_causal_claim(self):
+        result = welch_group_comparison([1, 2, 3, 4, 5], [2, 3, 4, 5, 6])
+        self.assertAlmostEqual(result["difference_treatment_minus_control"], 1.0)
+        self.assertAlmostEqual(result["t_statistic"], 1.0)
+        self.assertAlmostEqual(result["two_sided_p_value"], 0.3465935, places=5)
+        self.assertFalse(result["causal_interpretation_supported"])
+
+    def test_iqr_anomaly_detection_returns_positions_not_raw_values(self):
+        result = detect_iqr_outliers([1, 2, 3, 4, 100])
+        self.assertEqual(result["outlier_count"], 1)
+        self.assertEqual(result["outlier_indices"], [4])
+        self.assertNotIn("outlier_values", result)
 
     def test_iterable_consumption_is_bounded(self):
         original = analytics.MAX_OBSERVATIONS
