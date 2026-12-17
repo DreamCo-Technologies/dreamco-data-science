@@ -56,14 +56,14 @@ def _canonical(envelope: BuddyEnvelope) -> bytes:
 
 def sign_envelope(envelope: BuddyEnvelope, key: bytes) -> BuddyEnvelope:
     """Legacy envelope signer; new dispatches should use adapter.sign_task."""
-    if not key:
-        raise ValueError("HMAC key is required")
+    if not isinstance(key, bytes) or len(key) < 32:
+        raise ValueError("HMAC key must contain at least 32 bytes")
     signature = hmac.new(key, _canonical(envelope), hashlib.sha256).hexdigest()
     return BuddyEnvelope(**{**asdict(envelope), "signature": signature})
 
 
 def verify_envelope(envelope: BuddyEnvelope, key: bytes, repository: str) -> bool:
-    if not key or envelope.schema != SCHEMA or envelope.target_repository != repository:
+    if not isinstance(key, bytes) or len(key) < 32 or envelope.schema != SCHEMA or envelope.target_repository != repository:
         return False
     expected = hmac.new(key, _canonical(envelope), hashlib.sha256).hexdigest()
     return hmac.compare_digest(expected, envelope.signature)
