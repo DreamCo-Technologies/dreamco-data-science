@@ -40,6 +40,19 @@ class DataScienceTests(unittest.TestCase):
             signed, b"key", "DreamCo-Technologies/dreamco-data-science"
         ))
 
+    def test_required_field_completeness_is_reported(self):
+        profile = profile_rows(
+            [{"id": "1", "value": 10}, {"id": "2", "value": None}, {"id": "3"}],
+            required_fields=["id", "value"],
+        )
+        self.assertEqual(profile.missing_required_fields, [])
+        self.assertEqual(profile.rows_missing_required_fields, 2)
+
+    def test_missing_required_column_is_reported(self):
+        profile = profile_rows([{"id": "1"}], required_fields=["id", "amount"])
+        self.assertEqual(profile.missing_required_fields, ["amount"])
+        self.assertEqual(profile.rows_missing_required_fields, 1)
+
     def test_sensitive_columns_suppress_distinct_and_numeric_summaries(self):
         rows = [
             {"id": "1", "salary": 100000, "customer_email": "one@example.test"},
