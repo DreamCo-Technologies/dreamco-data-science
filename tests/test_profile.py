@@ -13,3 +13,22 @@ class DataScienceTests(unittest.TestCase):
         e=BuddyEnvelope("t","DreamCo-Technologies/dreamco-data-science","profile","2026-12-03T00:00:00Z",{})
         s=sign_envelope(e,b"key");self.assertTrue(verify_envelope(s,b"key","DreamCo-Technologies/dreamco-data-science"))
 if __name__=="__main__":unittest.main()
+
+
+    def test_sensitive_columns_suppress_distinct_and_numeric_summaries(self):
+        rows = [
+            {"id": "1", "salary": 100000, "customer_email": "one@example.test"},
+            {"id": "2", "salary": 120000, "customer_email": "two@example.test"},
+        ]
+        profile = profile_rows(rows)
+        self.assertTrue(profile.columns["salary"]["sensitive"])
+        self.assertTrue(profile.columns["customer_email"]["sensitive"])
+        self.assertNotIn("numeric_min", profile.columns["salary"])
+        self.assertNotIn("distinct_count", profile.columns["customer_email"])
+
+    def test_profile_rejects_nested_nonfinite_and_unbounded_rows(self):
+        for rows in ([{"payload": {"nested": True}}], [{"value": float("nan")}]):
+            with self.subTest(rows=rows), self.assertRaises(ValueError):
+                profile_rows(rows)
+        with self.assertRaises(ValueError):
+            profile_rows(({"id": str(index)} for index in range(100_001)))
