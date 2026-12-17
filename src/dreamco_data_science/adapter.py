@@ -233,53 +233,59 @@ def execute_task(
         _fail("KEY_UNAVAILABLE", "Host result-signing key identifier is invalid.")
     if not isinstance(expected_commit, str) or not SHA_RE.fullmatch(expected_commit):
         _fail("COMMIT_UNAVAILABLE", "Host must pin the full expected source commit.")
-    _validate_task_shape(task)
-    if task["key_id"] != expected_key_id:
+    task_bytes = _json_bytes(task)
+    if len(task_bytes) > MAX_TASK_BYTES:
+        _fail("PAYLOAD_TOO_LARGE", "Task exceeds the 32 KiB dispatch limit.")
+    task_snapshot = json.loads(task_bytes)
+    _validate_task_shape(task_snapshot)
+    if task_snapshot["key_id"] != expected_key_id:
         _fail("INVALID_SIGNATURE", "Task signing-key identifier does not match the host key.")
-    if not verify_task_signature(task, task_verification_key):
+    if not verify_task_signature(task_snapshot, task_verification_key):
         _fail("INVALID_SIGNATURE", "Task signature verification failed.")
-    if task["target_commit"] != expected_commit:
+    if task_snapshot["target_commit"] != expected_commit:
         _fail("STALE_COMMIT", "Task target commit does not match the running specialist version.")
 
     current = now or datetime.now(timezone.utc)
     if current.tzinfo is None or current.utcoffset() is None:
         _fail("HOST_CLOCK_INVALID", "Host clock must be timezone-aware.")
     current = current.astimezone(timezone.utc)
-    issued_at = _timestamp(task["issued_at"], "issued_at")
-    expires_at = _timestamp(task["expires_at"], "expires_at")
+    issued_at = _timestamp(task_snapshot["issued_at"], "issued_at")
+    expires_at = _timestamp(task_snapshot["expires_at"], "expires_at")
     if issued_at > current + timedelta(seconds=60):
         _fail("TASK_NOT_YET_VALID", "Task issue time is in the future.")
     if expires_at <= current or expires_at <= issued_at or expires_at - issued_at > MAX_TASK_LIFETIME:
         _fail("TASK_EXPIRED", "Task has expired or exceeds the maximum lifetime.")
 
     try:
-        approved = approval_verifier(task["approval"], task)
+        approval_payload = json.loads(_json_bytes(task_snapshot["approval"]))
+        approval_context = json.loads(_json_bytes(task_snapshot))
+        approved = approval_verifier(approval_payload, approval_context)
     except Exception as exc:
         raise TaskValidationError("APPROVAL_CHECK_FAILED", "Host approval verification failed closed.") from exc
     if approved is not True:
         _fail("APPROVAL_REQUIRED", "A valid per-invocation host approval is required.")
 
     try:
-        accepted = consume_nonce(task["task_id"], task["nonce"])
+        accepted = consume_nonce(task_snapshot["task_id"], task_snapshot["nonce"])
     except Exception as exc:
         raise TaskValidationError("REPLAY_STORE_UNAVAILABLE", "Atomic replay protection is unavailable.") from exc
     if accepted is not True:
         _fail("REPLAY_DETECTED", "Task identifier or nonce has already been consumed.")
 
-    result_data = _run_operation(task["operation"], task["inputs"])
+    result_data = _run_operation(task_snapshot["operation"], task_snapshot["inputs"])
     unsigned_result = {
         "schema": RESULT_SCHEMA,
-        "task_id": task["task_id"],
+        "task_id": task_snapshot["task_id"],
         "capability_id": CAPABILITY_ID,
         "target_repository": REPOSITORY,
         "source_commit": expected_commit,
-        "operation": task["operation"],
+        "operation": task_snapshot["operation"],
         "status": "success",
         "completed_at": datetime.now(timezone.utc).isoformat(),
         "key_id": expected_key_id,
         "result_key_id": result_key_id,
-        "task_sha256": hashlib.sha256(_json_bytes(_unsigned_task(task))).hexdigest(),
-        "input_sha256": hashlib.sha256(_json_bytes(task["inputs"])).hexdigest(),
+        "task_sha256": hashlib.sha256(_json_bytes(_unsigned_task(task_snapshot))).hexdigest(),
+        "input_sha256": hashlib.sha256(_json_bytes(task_snapshot["inputs"])).hexdigest(),
         "result": result_data,
     }
     signature = hmac.new(result_signing_key, _json_bytes(unsigned_result), hashlib.sha256).hexdigest()
