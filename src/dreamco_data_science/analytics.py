@@ -110,3 +110,125 @@ def validate_split_integrity(
     if not counts["train"] or not counts["validation"] or not counts["test"]:
         raise ValueError("train, validation, and test splits must all be non-empty")
     return counts
+
+
+
+def _beta_continued_fraction(a: float, b: float, x: float) -> float:
+    max_iterations = 200
+    epsilon = 3e-14
+    tiny = 1e-300
+    qab = a + b
+    qap = a + 1.0
+    qam = a - 1.0
+    c_value = 1.0
+    d_value = 1.0 - qab * x / qap
+    if abs(d_value) < tiny:
+        d_value = tiny
+    d_value = 1.0 / d_value
+    result = d_value
+    for iteration in range(1, max_iterations + 1):
+        twice = 2 * iteration
+        coefficient = iteration * (b - iteration) * x / ((qam + twice) * (a + twice))
+        d_value = 1.0 + coefficient * d_value
+        if abs(d_value) < tiny:
+            d_value = tiny
+        c_value = 1.0 + coefficient / c_value
+        if abs(c_value) < tiny:
+            c_value = tiny
+        d_value = 1.0 / d_value
+        result *= d_value * c_value
+        coefficient = -(a + iteration) * (qab + iteration) * x / ((a + twice) * (qap + twice))
+        d_value = 1.0 + coefficient * d_value
+        if abs(d_value) < tiny:
+            d_value = tiny
+        c_value = 1.0 + coefficient / c_value
+        if abs(c_value) < tiny:
+            c_value = tiny
+        d_value = 1.0 / d_value
+        delta = d_value * c_value
+        result *= delta
+        if abs(delta - 1.0) < epsilon:
+            return result
+    raise ValueError("incomplete beta calculation did not converge")
+
+
+def _regularized_incomplete_beta(x: float, a: float, b: float) -> float:
+    if not 0.0 <= x <= 1.0 or a <= 0.0 or b <= 0.0:
+        raise ValueError("invalid incomplete beta parameters")
+    if x == 0.0:
+        return 0.0
+    if x == 1.0:
+        return 1.0
+    factor = math.exp(
+        math.lgamma(a + b) - math.lgamma(a) - math.lgamma(b)
+        + a * math.log(x) + b * math.log1p(-x)
+    )
+    if x < (a + 1.0) / (a + b + 2.0):
+        return factor * _beta_continued_fraction(a, b, x) / a
+    return 1.0 - factor * _beta_continued_fraction(b, a, 1.0 - x) / b
+
+
+def welch_group_comparison(control: Iterable[float], treatment: Iterable[float]) -> dict[str, float | int | bool | None]:
+    """Welch two-sample comparison; does not certify randomization or causality."""
+    control_values = validate_numeric(control)
+    treatment_values = validate_numeric(treatment)
+    if len(control_values) < 2 or len(treatment_values) < 2:
+        raise ValueError("each group requires at least two observations")
+    control_mean = math.fsum(control_values) / len(control_values)
+    treatment_mean = math.fsum(treatment_values) / len(treatment_values)
+    control_variance = math.fsum((value - control_mean) ** 2 for value in control_values) / (len(control_values) - 1)
+    treatment_variance = math.fsum((value - treatment_mean) ** 2 for value in treatment_values) / (len(treatment_values) - 1)
+    control_term = control_variance / len(control_values)
+    treatment_term = treatment_variance / len(treatment_values)
+    standard_error_squared = control_term + treatment_term
+    difference = treatment_mean - control_mean
+    if standard_error_squared == 0.0:
+        statistic = None
+        degrees_freedom = float(len(control_values) + len(treatment_values) - 2)
+        p_value = 1.0 if difference == 0.0 else 0.0
+        standard_error = 0.0
+    else:
+        standard_error = math.sqrt(standard_error_squared)
+        statistic = difference / standard_error
+        denominator = (
+            control_term * control_term / (len(control_values) - 1)
+            + treatment_term * treatment_term / (len(treatment_values) - 1)
+        )
+        degrees_freedom = standard_error_squared * standard_error_squared / denominator
+        beta_x = degrees_freedom / (degrees_freedom + statistic * statistic)
+        p_value = _regularized_incomplete_beta(beta_x, degrees_freedom / 2.0, 0.5)
+    return {
+        "control_count": len(control_values),
+        "treatment_count": len(treatment_values),
+        "control_mean": control_mean,
+        "treatment_mean": treatment_mean,
+        "difference_treatment_minus_control": difference,
+        "standard_error": standard_error,
+        "t_statistic": statistic,
+        "degrees_freedom": degrees_freedom,
+        "two_sided_p_value": min(1.0, max(0.0, p_value)),
+        "causal_interpretation_supported": False,
+    }
+
+
+def detect_iqr_outliers(values: Iterable[float], multiplier: float = 1.5) -> dict[str, float | int | list[int]]:
+    """Return IQR fences and row positions, never the source values."""
+    data = validate_numeric(values)
+    if isinstance(multiplier, bool) or not isinstance(multiplier, (int, float)) or not math.isfinite(float(multiplier)) or multiplier <= 0:
+        raise ValueError("IQR multiplier must be a positive finite number")
+    ordered = sorted(data)
+    q1 = quantile(ordered, 0.25)
+    q3 = quantile(ordered, 0.75)
+    spread = q3 - q1
+    lower = q1 - float(multiplier) * spread
+    upper = q3 + float(multiplier) * spread
+    indices = [index for index, value in enumerate(data) if value < lower or value > upper]
+    return {
+        "count": len(data),
+        "q1": q1,
+        "q3": q3,
+        "lower_fence": lower,
+        "upper_fence": upper,
+        "outlier_count": len(indices),
+        "outlier_indices": indices,
+    }
