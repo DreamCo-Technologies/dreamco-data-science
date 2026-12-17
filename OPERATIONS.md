@@ -38,7 +38,7 @@ The package exports a local read-only adapter through `dreamco_data_science.exec
 The host must inject:
 - a trusted approval verifier tied to the authenticated principal and policy decision;
 - an atomic persistent nonce consumer (an in-memory set is not sufficient in production);
-- a secret-manager-backed HMAC key of at least 32 bytes and key identifier;
+- separate secret-manager-backed task-verification and result-signing HMAC keys (at least 32 bytes each) and key identifiers;
 - the exact source commit SHA that is actually running.
 
 Discovery remains read-only and does not execute repository code. The adapter returns aggregate results and signed provenance hashes, never source rows. Missing host dependencies fail closed. The adapter's existence does not establish central Buddy runtime integration or production readiness.
