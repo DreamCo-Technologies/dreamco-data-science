@@ -186,22 +186,30 @@ def welch_group_comparison(control: Iterable[float], treatment: Iterable[float])
     if not all(math.isfinite(value) for value in (control_mean, treatment_mean, control_variance, treatment_variance, difference, standard_error_squared)):
         raise ValueError("group comparison statistics overflowed finite numeric bounds")
     if standard_error_squared == 0.0:
+        # With zero within-group variance the Welch t statistic is undefined.
+        # Do not manufacture p=0 or p=1 from a degenerate sample.
         statistic = None
-        degrees_freedom = float(len(control_values) + len(treatment_values) - 2)
-        p_value = 1.0 if difference == 0.0 else 0.0
+        degrees_freedom = None
+        p_value = None
         standard_error = 0.0
+        inference_status = "undefined_zero_variance"
     else:
         standard_error = math.sqrt(standard_error_squared)
         statistic = difference / standard_error
+        if not math.isfinite(statistic):
+            raise ValueError("Welch t statistic is not finite")
         denominator = (
             control_term * control_term / (len(control_values) - 1)
             + treatment_term * treatment_term / (len(treatment_values) - 1)
         )
+        if not math.isfinite(denominator) or denominator <= 0.0:
+            raise ValueError("Welch degrees-of-freedom denominator is not finite and positive")
         degrees_freedom = standard_error_squared * standard_error_squared / denominator
         if not math.isfinite(degrees_freedom) or degrees_freedom <= 0.0:
             raise ValueError("Welch degrees of freedom are not finite and positive")
         beta_x = degrees_freedom / (degrees_freedom + statistic * statistic)
         p_value = _regularized_incomplete_beta(beta_x, degrees_freedom / 2.0, 0.5)
+        inference_status = "computed"
     return {
         "control_count": len(control_values),
         "treatment_count": len(treatment_values),
@@ -213,7 +221,8 @@ def welch_group_comparison(control: Iterable[float], treatment: Iterable[float])
         "degrees_freedom": degrees_freedom,
         "test": "welch_two_sample_t",
         "alternative": "two-sided",
-        "two_sided_p_value": min(1.0, max(0.0, p_value)),
+        "two_sided_p_value": min(1.0, max(0.0, p_value)) if p_value is not None else None,
+        "inference_status": inference_status,
         "multiple_comparison_adjustment": "none",
         "randomization_verified": False,
         "causal_interpretation_supported": False,
