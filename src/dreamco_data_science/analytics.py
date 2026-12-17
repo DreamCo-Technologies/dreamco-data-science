@@ -1,7 +1,7 @@
 """Deterministic descriptive statistics and dataset split integrity checks."""
 from __future__ import annotations
 import math
-from typing import Iterable
+from typing import Any, Iterable
 
 MAX_OBSERVATIONS = 1_000_000
 MAX_OUTLIER_INDICES = 1_000
@@ -169,7 +169,7 @@ def _regularized_incomplete_beta(x: float, a: float, b: float) -> float:
     return 1.0 - factor * _beta_continued_fraction(b, a, 1.0 - x) / b
 
 
-def welch_group_comparison(control: Iterable[float], treatment: Iterable[float]) -> dict[str, float | int | bool | None]:
+def welch_group_comparison(control: Iterable[float], treatment: Iterable[float]) -> dict[str, Any]:
     """Welch two-sample comparison; does not certify randomization or causality."""
     control_values = validate_numeric(control)
     treatment_values = validate_numeric(treatment)
