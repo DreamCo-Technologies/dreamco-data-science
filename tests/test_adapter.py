@@ -88,6 +88,9 @@ class BuddyAdapterTests(unittest.TestCase):
         self.assertTrue(verify_result_signature(result, RESULT_KEY, RESULT_KEY_ID))
         self.assertFalse(verify_result_signature(result, KEY, RESULT_KEY_ID))
         self.assertFalse(verify_result_signature(result, RESULT_KEY, "wrong-result-key"))
+        tampered = dict(result)
+        tampered["status"] = "failed"
+        self.assertFalse(verify_result_signature(tampered, RESULT_KEY, RESULT_KEY_ID))
 
     def test_numeric_summary_correlation_and_split_integrity(self):
         summary = self.execute(make_task("numeric_summary", {"values": [1, 2, 3, 4]}))
@@ -161,12 +164,36 @@ class BuddyAdapterTests(unittest.TestCase):
             self.execute(task)
         self.assertEqual(caught.exception.code, "TASK_EXPIRED")
 
+        long_lived = make_task(
+            "numeric_summary", {"values": [1, 2]}, task_id="ds.task.long",
+            nonce="nonce_5123456789ABCDEF", expires_at=(NOW + timedelta(minutes=6)).isoformat(),
+        )
+        with self.assertRaises(TaskValidationError) as caught:
+            self.execute(long_lived)
+        self.assertEqual(caught.exception.code, "TASK_EXPIRED")
+
         huge = make_task("dataset_profile", {
             "rows": [{"description": "x" * 40_000}],
         }, task_id="ds.task.0002", nonce="nonce_1123456789ABCDEF")
         with self.assertRaises(TaskValidationError) as caught:
             self.execute(huge)
         self.assertEqual(caught.exception.code, "PAYLOAD_TOO_LARGE")
+
+    def test_host_approval_and_replay_store_errors_fail_closed(self):
+        task = make_task("numeric_summary", {"values": [1, 2]})
+        def approval_error(approval, context):
+            raise RuntimeError("do not expose host error details")
+        with self.assertRaises(TaskValidationError) as caught:
+            self.execute(task, approval_verifier=approval_error)
+        self.assertEqual(caught.exception.code, "APPROVAL_CHECK_FAILED")
+        self.assertEqual(self.consumed, set())
+
+        task = make_task("numeric_summary", {"values": [1, 2]}, task_id="ds.task.0006", nonce="nonce_6123456789ABCDEF")
+        def replay_error(task_id, nonce):
+            raise RuntimeError("replay store unavailable")
+        with self.assertRaises(TaskValidationError) as caught:
+            self.execute(task, consume_nonce=replay_error)
+        self.assertEqual(caught.exception.code, "REPLAY_STORE_UNAVAILABLE")
 
     def test_unknown_operation_and_missing_host_services_are_rejected(self):
         task = make_task("run_shell", {})
