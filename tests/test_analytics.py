@@ -1,4 +1,5 @@
 import unittest
+import dreamco_data_science.analytics as analytics
 from dreamco_data_science.analytics import (
     pearson_correlation,
     quantile,
@@ -25,6 +26,17 @@ class AnalyticsTests(unittest.TestCase):
         self.assertAlmostEqual(pearson_correlation([1, 2, 3], [2, 4, 6]), 1.0)
         with self.assertRaises(ValueError):
             pearson_correlation([1, 1], [2, 3])
+
+    def test_iterable_consumption_is_bounded(self):
+        original = analytics.MAX_OBSERVATIONS
+        analytics.MAX_OBSERVATIONS = 5
+        try:
+            with self.assertRaises(ValueError):
+                validate_numeric(iter(range(6)))
+            with self.assertRaises(ValueError):
+                validate_split_integrity(iter(["a", "b", "c"]), ["d"], ["e", "f"])
+        finally:
+            analytics.MAX_OBSERVATIONS = original
 
     def test_split_integrity(self):
         counts = validate_split_integrity(["a", "b"], ["c"], ["d"])
