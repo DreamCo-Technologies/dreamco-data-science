@@ -1,4 +1,5 @@
 import json
+import re
 from pathlib import Path
 import unittest
 
@@ -20,6 +21,13 @@ class ContractConsistencyTests(unittest.TestCase):
         self.assertFalse(result["additionalProperties"])
         self.assertEqual(set(result["properties"]["operation"]["enum"]), OPERATIONS)
         self.assertIn("result_key_id", result["required"])
+
+    def test_repository_dispatch_allowlist_matches_all_adapter_operations(self):
+        workflow = (ROOT / ".github/workflows/buddy-repository-intake.yml").read_text(encoding="utf-8")
+        match = re.search(r'if payload.get\("operation"\) not in \{([^}]+)\}:', workflow)
+        self.assertIsNotNone(match, "intake workflow must declare an explicit operation allowlist")
+        allowed = set(re.findall(r'"([a-z_]+)"', match.group(1)))
+        self.assertEqual(allowed, OPERATIONS)
 
     def test_capability_manifest_matches_supported_operations(self):
         manifest = json.loads((ROOT / ".dreamco/capability.json").read_text(encoding="utf-8"))
