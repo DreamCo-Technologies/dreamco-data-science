@@ -163,6 +163,15 @@ def create_adapter_router(
             )
         except (UnicodeDecodeError, json.JSONDecodeError, ValueError):
             raise HTTPException(status_code=422, detail={"code": "INVALID_REQUEST"})
+        if (
+            not isinstance(getattr(principal, "tenant_id", None), str)
+            or not principal.tenant_id.strip()
+            or not isinstance(getattr(principal, "user_id", None), str)
+            or not principal.user_id.strip()
+        ):
+            raise HTTPException(status_code=401, detail={"code": "AUTHENTICATED_PRINCIPAL_REQUIRED"})
+        if not isinstance(runtime, AdapterRuntime):
+            raise HTTPException(status_code=503, detail={"code": "RUNTIME_UNAVAILABLE"})
         if not isinstance(task, dict) or not isinstance(task.get("key_id"), str):
             raise HTTPException(status_code=422, detail={"code": "INVALID_REQUEST"})
         try:
