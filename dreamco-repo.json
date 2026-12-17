@@ -53,7 +53,7 @@
   "validation": {
     "build_system": "Python package",
     "test_runner": "unittest",
-    "unit_tests": "defined; exact-head CI verification required",
+    "unit_tests": "passed on code/test commit 13e9d52fd7ab50e4100ff1c89eee8e6945aaae50; later PR commits are documentation/contract-only",
     "security_posture": "least-privilege GitHub Actions token; no secrets in CI",
     "promotion_requires": [
       "passing exact-head CI",
@@ -64,6 +64,7 @@
       "authenticated host adapter integration",
       "persistent replay-protection integration",
       "signed sandbox execution receipt"
-    ]
+    ],
+    "integration": "not verified: PR intake event is not a repository_dispatch task execution; authenticated host, persistent replay store and sandbox receipt remain pending"
   }
 }
