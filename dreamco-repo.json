@@ -3,7 +3,7 @@
   "repository": "DreamCo-Technologies/dreamco-data-science",
   "capability_domain": "Python dataset profiling, descriptive statistics, correlation analysis, and train/validation/test split integrity.",
   "implementation_language": "python",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "status": "implemented_unverified",
   "readiness": "review_pending",
   "entrypoints": [
@@ -17,7 +17,10 @@
     "dreamco_data_science.pearson_correlation",
     "dreamco_data_science.validate_split_integrity",
     "dreamco_data_science.welch_group_comparison",
-    "dreamco_data_science.detect_iqr_outliers"
+    "dreamco_data_science.detect_iqr_outliers",
+    "dreamco_data_science.runtime.create_adapter_router",
+    "dreamco_data_science.runtime.AdapterRuntime",
+    "dreamco_data_science.runtime.SQLiteNonceStore"
   ],
   "capability_ids": [
     "dreamco.data_science"
@@ -36,24 +39,31 @@
     "Strict task schema, exact commit pin, expiry and replay controls",
     "Sensitive-field summary suppression and bounded profiling",
     "Welch two-sample group comparison with non-causal interpretation boundary",
-    "IQR anomaly detection with bounded row-position output"
+    "IQR anomaly detection with bounded row-position output",
+    "Authenticated FastAPI HTTP execution endpoint",
+    "Atomic durable SQLite replay protection for single-host runtime",
+    "Streaming request-size enforcement and strict duplicate-key JSON parsing"
   ],
   "buddy_integration": {
     "discovery": "read-only manifest discovery; do not execute repository code during discovery",
     "credentials": "none required for local tests",
-    "execution_mode": "explicit per-invocation; in-memory data only; host approval and persistent nonce store required",
+    "execution_mode": "Authenticated per-invocation HTTP route; in-memory analytics only; host approval and persistent nonce store required",
     "adapter_available": true,
     "host_dependencies": [
-      "authenticated approval verifier",
-      "atomic persistent nonce consumer",
+      "authenticated principal dependency",
+      "principal-bound approval verifier",
+      "SQLiteNonceStore for single-host or shared atomic nonce consumer for multi-instance",
       "separate managed HMAC task-verification and result-signing keys",
-      "exact source commit pin"
-    ]
+      "exact source commit pin",
+      "runtime dependency provider"
+    ],
+    "runtime_available": true,
+    "runtime_verified": false
   },
   "validation": {
     "build_system": "Python package",
     "test_runner": "unittest",
-    "unit_tests": "passed on exact code/test commit 7cb6ed5202e9f7afaf0e660d0c417ac042ae6548; subsequent changes are verification metadata only",
+    "unit_tests": "prior adapter-only exact head 1e6c8289897d3f8cbd51dc8d93bf6eaaec7b9c99 passed; runtime-enabled exact-head CI pending",
     "security_posture": "least-privilege GitHub Actions token; no secrets in CI",
     "promotion_requires": [
       "passing exact-head CI",
@@ -65,6 +75,6 @@
       "persistent replay-protection integration",
       "signed sandbox execution receipt"
     ],
-    "integration": "not verified: PR intake event is not a repository_dispatch task execution; authenticated host, persistent replay store and sandbox receipt remain pending"
+    "integration": "not verified: local HTTP runtime and SQLite replay store are implemented, but Dreamcobots has not mounted the router or emitted an authenticated sandbox receipt"
   }
 }
