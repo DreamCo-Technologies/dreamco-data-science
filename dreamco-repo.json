@@ -3,10 +3,13 @@
   "repository": "DreamCo-Technologies/dreamco-data-science",
   "capability_domain": "Python dataset profiling, descriptive statistics, correlation analysis, and train/validation/test split integrity.",
   "implementation_language": "python",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "status": "implemented_unverified",
   "readiness": "review_pending",
   "entrypoints": [
+    "dreamco_data_science.execute_task",
+    "dreamco_data_science.sign_task",
+    "dreamco_data_science.verify_result_signature",
     "dreamco_data_science.profile_rows",
     "dreamco_data_science.validate_required_columns",
     "dreamco_data_science.summarize",
@@ -25,13 +28,23 @@
     "Descriptive statistics and quantiles",
     "Pearson correlation with constant-input guards",
     "Train/validation/test split leakage checks",
-    "BuddyEnvelope signing and verification"
+    "BuddyEnvelope signing and verification",
+    "Signed per-invocation Buddy task adapter",
+    "HMAC-signed result envelope",
+    "Strict task schema, exact commit pin, expiry and replay controls",
+    "Sensitive-field summary suppression and bounded profiling"
   ],
   "buddy_integration": {
     "discovery": "read-only manifest discovery; do not execute repository code during discovery",
     "credentials": "none required for local tests",
-    "execution_mode": "explicit opt-in; in-memory data only by default; no external data access or production writes",
-    "adapter_available": false
+    "execution_mode": "explicit per-invocation; in-memory data only; host approval and persistent nonce store required",
+    "adapter_available": true,
+    "host_dependencies": [
+      "authenticated approval verifier",
+      "atomic persistent nonce consumer",
+      "host-managed HMAC key",
+      "exact source commit pin"
+    ]
   },
   "validation": {
     "build_system": "Python package",
@@ -43,7 +56,10 @@
       "domain owner review",
       "dataset rights/privacy review for each real dataset",
       "approved immutable commit SHA",
-      "sandbox execution receipt"
+      "sandbox execution receipt",
+      "authenticated host adapter integration",
+      "persistent replay-protection integration",
+      "signed sandbox execution receipt"
     ]
   }
 }
