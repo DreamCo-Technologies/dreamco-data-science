@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.1",
+  "schema_version": "1.2",
   "repository": "DreamCo-Technologies/dreamco-data-science",
   "capability_domain": "Python dataset profiling, descriptive statistics, correlation analysis, and train/validation/test split integrity.",
   "implementation_language": "python",
@@ -63,7 +63,7 @@
   "validation": {
     "build_system": "Python package",
     "test_runner": "unittest",
-    "unit_tests": "prior adapter-only exact head 1e6c8289897d3f8cbd51dc8d93bf6eaaec7b9c99 passed; runtime-enabled exact-head CI pending",
+    "unit_tests": "passed on exact runtime-enabled PR head 2f2d43b209982c6736797f8e3deac9be63842e6e (Data Science CI run 49984823391); Buddy Specialist Repository Intake passed on the same head (run 49984823402)",
     "security_posture": "least-privilege GitHub Actions token; no secrets in CI",
     "promotion_requires": [
       "passing exact-head CI",
@@ -75,6 +75,6 @@
       "persistent replay-protection integration",
       "signed sandbox execution receipt"
     ],
-    "integration": "not verified: local HTTP runtime and SQLite replay store are implemented, but Dreamcobots has not mounted the router or emitted an authenticated sandbox receipt"
+    "integration": "not verified: local authenticated HTTP runtime and SQLite replay store are implemented and tested, but Dreamcobots has not mounted the router or emitted a sandbox execution receipt"
   }
 }
