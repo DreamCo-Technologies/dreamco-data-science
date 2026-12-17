@@ -11,7 +11,7 @@
   "invocation": {
     "adapter_required": true,
     "executable_adapter_available": true,
-    "approval": "trusted host approval_verifier required for every invocation",
+    "approval": "trusted host approval_verifier required for every invocation; receives task metadata and input hash only, never raw dataset inputs",
     "input_output": "Signed bounded task request; read-only aggregate profile, descriptive statistics, correlation, group comparison, IQR anomaly, and split-integrity result; no raw-row export.",
     "adapter_entrypoint": "dreamco_data_science.runtime.create_adapter_router",
     "replay_protection": "SQLiteNonceStore for single-host runtime; host-provided shared atomic nonce consumer for multi-instance",
@@ -28,7 +28,7 @@
     "http_endpoint": "/internal/v1/data-science/execute"
   },
   "safety": {
-    "policy": "Offline/in-memory analytics by default; the authenticated HTTP runtime persists only one-time replay metadata and never stores submitted source rows.",
+    "policy": "Offline/in-memory analytics by default; the authenticated HTTP runtime persists only one-time replay metadata and sends only task metadata plus an input hash to the approval policy.",
     "credentials": "none_by_default",
     "network_access": "deny_by_default",
     "hardware_access": "deny_by_default",
