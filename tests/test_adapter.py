@@ -117,6 +117,15 @@ class BuddyAdapterTests(unittest.TestCase):
             self.execute(task)
         self.assertEqual(caught.exception.code, "STALE_COMMIT")
 
+    def test_approval_callback_cannot_mutate_verified_task_payload(self):
+        task = make_task("numeric_summary", {"values": [1, 2]})
+        def mutating_approval(approval, context):
+            context["inputs"]["values"][:] = [999, 1000]
+            approval["grant_id"] = "tampered"
+            return True
+        result = self.execute(task, approval_verifier=mutating_approval)
+        self.assertEqual(result["result"]["mean"], 1.5)
+
     def test_approval_and_replay_protection_fail_closed(self):
         task = make_task("numeric_summary", {"values": [1, 2]})
         with self.assertRaises(TaskValidationError) as caught:
