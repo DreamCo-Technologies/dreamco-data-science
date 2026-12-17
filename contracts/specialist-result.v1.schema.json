@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/DreamCo-Technologies/dreamco-data-science/blob/main/contracts/specialist-result.v1.schema.json",
+  "title": "DreamCo Specialist Result v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "task_id",
+    "capability_id",
+    "target_repository",
+    "source_commit",
+    "operation",
+    "status",
+    "completed_at",
+    "key_id",
+    "task_sha256",
+    "input_sha256",
+    "result",
+    "signature"
+  ],
+  "properties": {
+    "schema": {
+      "const": "dreamco.specialist_result.v1"
+    },
+    "task_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "capability_id": {
+      "const": "dreamco.data_science"
+    },
+    "target_repository": {
+      "const": "DreamCo-Technologies/dreamco-data-science"
+    },
+    "source_commit": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "operation": {
+      "enum": [
+        "dataset_profile",
+        "numeric_summary",
+        "pearson_correlation",
+        "split_integrity"
+      ]
+    },
+    "status": {
+      "const": "success"
+    },
+    "completed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "key_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "task_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "input_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "result": {
+      "type": "object"
+    },
+    "signature": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  }
+}
