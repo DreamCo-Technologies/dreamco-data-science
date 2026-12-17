@@ -3,7 +3,7 @@
   "repository": "DreamCo-Technologies/dreamco-data-science",
   "capability_domain": "Python dataset profiling, descriptive statistics, correlation analysis, and train/validation/test split integrity.",
   "implementation_language": "python",
-  "version": "0.3.0",
+  "version": "0.2.0",
   "status": "implemented_unverified",
   "readiness": "review_pending",
   "entrypoints": [
