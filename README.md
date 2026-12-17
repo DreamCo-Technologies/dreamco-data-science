@@ -32,3 +32,9 @@ Task and result schemas are in `contracts/specialist-task.v1.schema.json` and `c
 The host must supply an authenticated approval verifier, a persistent atomic nonce consumer, separate managed HMAC task-verification and result-signing keys of at least 32 bytes each, and the exact expected source commit. The adapter fails closed when any host control is absent. It has no network, filesystem, model-training, or production-write capability.
 
 **Runtime status remains unverified** until Buddy's real authenticated host mounts this adapter and emits a sandbox receipt on the exact approved SHA.
+
+## Authenticated HTTP runtime
+
+The optional `dreamco_data_science.runtime` module exposes `create_adapter_router` and `AdapterRuntime`. It requires the host's authenticated-principal dependency, managed task/result HMAC keys, an exact source commit, and a principal-bound approval verifier. `SQLiteNonceStore` provides atomic durable replay protection for a single-host deployment; a multi-instance deployment must inject a shared database-backed nonce consumer.
+
+Install the runtime extra with `python -m pip install --no-build-isolation '.[runtime]'`. CI installs the `test` extra and exercises the API using test-only keys and principals. The HTTP route is not anonymously exposed and does not train models or write production data. The host must still deploy and wire the router before runtime status can be promoted.
