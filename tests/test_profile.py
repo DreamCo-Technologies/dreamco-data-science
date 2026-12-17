@@ -57,6 +57,8 @@ class DataScienceTests(unittest.TestCase):
                 profile_rows(rows)
         with self.assertRaises(ValueError):
             profile_rows({"id": str(index)} for index in range(100_001))
+        with self.assertRaises(ValueError):
+            profile_rows({"payload": "x" * 8_000} for _ in range(1_100))
 
 
 if __name__ == "__main__":
