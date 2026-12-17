@@ -38,6 +38,13 @@ jobs:
           if not isinstance(payload, dict):
               raise SystemExit("Buddy dispatch payload must be a JSON object")
           if os.environ["EVENT_NAME"] == "repository_dispatch":
+              expected_fields = {
+                  "schema", "task_id", "capability_id", "target_repository", "target_commit",
+                  "operation", "objective", "issued_at", "expires_at", "nonce", "key_id",
+                  "inputs", "approval", "signature",
+              }
+              if set(payload) != expected_fields:
+                  raise SystemExit("Buddy dispatch fields do not match specialist task v1")
               if payload.get("schema") != "dreamco.specialist_task.v1":
                   raise SystemExit("Unsupported Buddy specialist task schema")
               if payload.get("target_repository") != os.environ["REPOSITORY"]:
@@ -53,8 +60,29 @@ jobs:
                   raise SystemExit("Buddy dispatch requires an immutable target_commit SHA")
               if target_commit != os.environ["SHA"]:
                   raise SystemExit("Buddy target_commit does not match the checked-out repository commit")
-              if not isinstance(payload.get("context", {}), dict):
-                  raise SystemExit("Buddy dispatch context must be a JSON object")
+              if payload.get("capability_id") != "dreamco.data_science":
+                  raise SystemExit("Buddy capability_id does not match the Data Science capability")
+              if payload.get("operation") not in {"dataset_profile", "numeric_summary", "pearson_correlation", "split_integrity"}:
+                  raise SystemExit("Buddy operation is not allowlisted")
+              if not isinstance(payload.get("inputs"), dict) or not isinstance(payload.get("approval"), dict):
+                  raise SystemExit("Buddy inputs and approval must be JSON objects")
+              if not isinstance(payload.get("key_id"), str) or not re.fullmatch(r"[A-Za-z0-9._-]{1,64}", payload["key_id"]):
+                  raise SystemExit("Buddy task key_id is invalid")
+              if not isinstance(payload.get("nonce"), str) or not re.fullmatch(r"[A-Za-z0-9_-]{16,128}", payload["nonce"]):
+                  raise SystemExit("Buddy task nonce is invalid")
+              if not isinstance(payload.get("signature"), str) or not re.fullmatch(r"[0-9a-f]{64}", payload["signature"]):
+                  raise SystemExit("Buddy task signature is malformed")
+              from datetime import datetime
+              for field in ("issued_at", "expires_at"):
+                  value = payload.get(field)
+                  if not isinstance(value, str):
+                      raise SystemExit(f"Buddy {field} must be a timezone-aware ISO-8601 string")
+                  try:
+                      parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+                  except ValueError:
+                      raise SystemExit(f"Buddy {field} is not a valid ISO-8601 timestamp")
+                  if parsed.tzinfo is None or parsed.utcoffset() is None:
+                      raise SystemExit(f"Buddy {field} must include a timezone")
               encoded_payload = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False).encode("utf-8")
               if len(encoded_payload) > 32 * 1024:
                   raise SystemExit("Buddy dispatch payload exceeds the 32 KiB contract")
@@ -71,7 +99,7 @@ jobs:
           suffixes = {".py", ".rs", ".c", ".h", ".cc", ".cpp", ".cxx", ".swift", ".kt", ".kts", ".go", ".r", ".jl", ".gd", ".lua", ".cs", ".ts", ".tsx", ".js"}
           sources = [p.as_posix() for p in root.rglob("*") if p.is_file() and p.suffix.lower() in suffixes and not any(part in ignored for part in p.parts)]
           state = "SOURCE_PRESENT_NOT_LANGUAGE_CI_VERIFIED" if sources else "SCAFFOLD_ONLY_NO_EXECUTABLE_SOURCE"
-          report = {"schema":"dreamco.buddy_repository_intake.v1","repository":os.environ["REPOSITORY"],"commit_sha":os.environ["SHA"],"workflow_run_id":os.environ["RUN_ID"],"trigger":os.environ["EVENT_NAME"],"mission_task_id":payload.get("task_id") if os.environ["EVENT_NAME"]=="repository_dispatch" else None,"mission_intake":"ACCEPTED_NOT_EXECUTED" if os.environ["EVENT_NAME"]=="repository_dispatch" else "NOT_APPLICABLE","implementation_state":state,"source_file_count":len(sources),"source_files_sample":sources[:50],"language_build_and_tests":"NOT_VERIFIED_BY_THIS_INTAKE_WORKFLOW","capability_execution":"NOT_EXECUTED","training_execution":"NOT_EXECUTED","production_ready":False}
+          report = {"schema":"dreamco.buddy_repository_intake.v1","repository":os.environ["REPOSITORY"],"commit_sha":os.environ["SHA"],"workflow_run_id":os.environ["RUN_ID"],"trigger":os.environ["EVENT_NAME"],"mission_task_id":payload.get("task_id") if os.environ["EVENT_NAME"]=="repository_dispatch" else None,"mission_intake":"ACCEPTED_NOT_EXECUTED" if os.environ["EVENT_NAME"]=="repository_dispatch" else "NOT_APPLICABLE","task_signature_verification":"NOT_PERFORMED_BY_INTAKE_WORKFLOW" if os.environ["EVENT_NAME"]=="repository_dispatch" else "NOT_APPLICABLE","approval_verification":"NOT_PERFORMED_BY_INTAKE_WORKFLOW" if os.environ["EVENT_NAME"]=="repository_dispatch" else "NOT_APPLICABLE","replay_protection":"NOT_PERFORMED_BY_INTAKE_WORKFLOW" if os.environ["EVENT_NAME"]=="repository_dispatch" else "NOT_APPLICABLE","implementation_state":state,"source_file_count":len(sources),"source_files_sample":sources[:50],"language_build_and_tests":"NOT_VERIFIED_BY_THIS_INTAKE_WORKFLOW","capability_execution":"NOT_EXECUTED","training_execution":"NOT_EXECUTED","production_ready":False}
           pathlib.Path("buddy-repository-intake-report.json").write_text(json.dumps(report,indent=2)+"\n",encoding="utf-8")
           pathlib.Path(os.environ["GITHUB_STEP_SUMMARY"]).write_text("# Buddy repository intake\n\n"+f"- Repository: {report['repository']}\n- Implementation state: **{state}**\n- Source files detected: {len(sources)}\n- Language builds/tests: **not verified**\n- Capability/training execution: **not performed**\n- Production readiness: **not certified**\n",encoding="utf-8")
           PY
