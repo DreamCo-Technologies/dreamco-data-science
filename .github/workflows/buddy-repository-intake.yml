@@ -62,7 +62,7 @@ jobs:
                   raise SystemExit("Buddy target_commit does not match the checked-out repository commit")
               if payload.get("capability_id") != "dreamco.data_science":
                   raise SystemExit("Buddy capability_id does not match the Data Science capability")
-              if payload.get("operation") not in {"dataset_profile", "numeric_summary", "pearson_correlation", "split_integrity"}:
+              if payload.get("operation") not in {"dataset_profile", "numeric_summary", "pearson_correlation", "split_integrity", "welch_group_comparison", "iqr_outliers"}:
                   raise SystemExit("Buddy operation is not allowlisted")
               if not isinstance(payload.get("inputs"), dict) or not isinstance(payload.get("approval"), dict):
                   raise SystemExit("Buddy inputs and approval must be JSON objects")
