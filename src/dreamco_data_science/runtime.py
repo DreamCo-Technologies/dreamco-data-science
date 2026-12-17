@@ -8,6 +8,7 @@ consumer implementing the same callable contract.
 from __future__ import annotations
 
 from contextlib import closing
+import json
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 import os
@@ -16,9 +17,9 @@ import re
 import sqlite3
 from typing import Any, Callable
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 
-from .adapter import TaskValidationError, execute_task
+from .adapter import MAX_TASK_BYTES, TaskValidationError, execute_task
 
 
 class SQLiteNonceStore:
@@ -121,11 +122,33 @@ def create_adapter_router(
     router = APIRouter(prefix="/internal/v1/data-science", tags=["DreamCo Data Science"])
 
     @router.post("/execute")
-    def execute(
-        task: dict[str, Any],
+    async def execute(
+        request: Request,
         principal: Any = Depends(principal_dependency),
         runtime: AdapterRuntime = Depends(runtime_dependency),
     ) -> dict[str, Any]:
+        if request.headers.get("content-type", "").split(";", 1)[0].strip().lower() != "application/json":
+            raise HTTPException(status_code=415, detail={"code": "JSON_REQUIRED"})
+        raw = await request.body()
+        if len(raw) > MAX_TASK_BYTES:
+            raise HTTPException(status_code=413, detail={"code": "PAYLOAD_TOO_LARGE"})
+
+        def unique_object(pairs):
+            result = {}
+            for key, value in pairs:
+                if key in result:
+                    raise ValueError("duplicate JSON object key")
+                result[key] = value
+            return result
+
+        try:
+            task = json.loads(
+                raw.decode("utf-8"),
+                object_pairs_hook=unique_object,
+                parse_constant=lambda value: (_ for _ in ()).throw(ValueError("non-finite JSON number")),
+            )
+        except (UnicodeDecodeError, json.JSONDecodeError, ValueError):
+            raise HTTPException(status_code=422, detail={"code": "INVALID_REQUEST"})
         if not isinstance(task, dict) or not isinstance(task.get("key_id"), str):
             raise HTTPException(status_code=422, detail={"code": "INVALID_REQUEST"})
         try:
