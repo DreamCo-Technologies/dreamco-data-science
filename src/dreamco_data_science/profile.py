@@ -112,6 +112,8 @@ def _validated_rows(rows: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
                 raise ValueError("cell values must be scalar JSON values")
             if isinstance(value, float) and not math.isfinite(value):
                 raise ValueError("numeric cell values must be finite")
+            if isinstance(value, int) and not isinstance(value, bool) and value.bit_length() > 4_096:
+                raise ValueError("integer cell value exceeds the numeric size limit")
             if isinstance(value, str):
                 if len(value) > MAX_STRING_LENGTH:
                     raise ValueError("cell string exceeds the length limit")
@@ -124,6 +126,19 @@ def _validated_rows(rows: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
     return data
 
 
+def _bounded_field_names(fields: Iterable[str], label: str) -> set[str]:
+    if isinstance(fields, (str, bytes)):
+        raise ValueError(f"{label} must be an iterable of column names")
+    result: set[str] = set()
+    for field in fields:
+        if not isinstance(field, str) or not field.strip() or len(field) > MAX_COLUMN_NAME_LENGTH:
+            raise ValueError(f"{label} must contain non-empty names of at most 256 characters")
+        result.add(field)
+        if len(result) > MAX_PROFILE_COLUMNS:
+            raise ValueError(f"{label} exceeds the column limit")
+    return result
+
+
 def profile_rows(
     rows: Iterable[dict[str, Any]],
     required_fields: Iterable[str] = (),
@@ -131,14 +146,8 @@ def profile_rows(
 ) -> DatasetProfile:
     """Profile in-memory records without returning source-cell values."""
     data = _validated_rows(rows)
-    if isinstance(required_fields, (str, bytes)) or isinstance(sensitive_fields, (str, bytes)):
-        raise ValueError("field declarations must be iterables of column names")
-    required = set(required_fields)
-    explicit_sensitive = set(sensitive_fields)
-    if any(not isinstance(field, str) or not field.strip() for field in required | explicit_sensitive):
-        raise ValueError("required and sensitive field names must be non-empty strings")
-    if len(required) > MAX_PROFILE_COLUMNS or len(explicit_sensitive) > MAX_PROFILE_COLUMNS:
-        raise ValueError("field declaration exceeds the column limit")
+    required = _bounded_field_names(required_fields, "required_fields")
+    explicit_sensitive = _bounded_field_names(sensitive_fields, "sensitive_fields")
 
     keys = sorted({key for row in data for key in row})
     if len(keys) > MAX_PROFILE_COLUMNS:
@@ -209,11 +218,6 @@ def validate_required_columns(
     required: set[str],
 ) -> list[str]:
     data = _validated_rows(rows)
-    if isinstance(required, (str, bytes)):
-        raise ValueError("required columns must be a set of names")
-    if len(required) > MAX_PROFILE_COLUMNS:
-        raise ValueError("required column declaration exceeds the column limit")
-    if any(not isinstance(field, str) or not field.strip() for field in required):
-        raise ValueError("required column names must be non-empty strings")
+    required_names = _bounded_field_names(required, "required columns")
     present = {key for row in data for key in row}
-    return sorted(required - present)
+    return sorted(required_names - present)
