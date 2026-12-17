@@ -1,3 +1,4 @@
+import json
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -120,6 +121,37 @@ class AdapterRouterTests(unittest.TestCase):
         )
         self.assertEqual(response.status_code, 403)
         self.assertEqual(response.json()["detail"]["code"], "APPROVAL_REQUIRED")
+
+    def test_http_adapter_rejects_oversized_non_json_and_duplicate_key_requests(self):
+        client, _ = self.build_client()
+        url = "/internal/v1/data-science/execute"
+
+        oversized = client.post(
+            url,
+            content=json.dumps({"key_id": TASK_KEY_ID, "padding": "x" * 33_000}),
+            headers={"content-type": "application/json"},
+        )
+        self.assertEqual(oversized.status_code, 413)
+        self.assertEqual(oversized.json()["detail"]["code"], "PAYLOAD_TOO_LARGE")
+
+        non_json = client.post(url, content="{}", headers={"content-type": "text/plain"})
+        self.assertEqual(non_json.status_code, 415)
+
+        duplicate = client.post(
+            url,
+            content='{"key_id":"task-key-v1","key_id":"task-key-v1"}',
+            headers={"content-type": "application/json"},
+        )
+        self.assertEqual(duplicate.status_code, 422)
+        self.assertEqual(duplicate.json()["detail"]["code"], "INVALID_REQUEST")
+
+        non_finite = client.post(
+            url,
+            content='{"key_id":"task-key-v1","value":NaN}',
+            headers={"content-type": "application/json"},
+        )
+        self.assertEqual(non_finite.status_code, 422)
+        self.assertEqual(non_finite.json()["detail"]["code"], "INVALID_REQUEST")
 
     def test_http_adapter_uses_authenticated_principal_and_rejects_anonymous(self):
         app = FastAPI()
