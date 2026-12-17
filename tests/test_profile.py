@@ -35,9 +35,9 @@ class DataScienceTests(unittest.TestCase):
             "t", "DreamCo-Technologies/dreamco-data-science",
             "profile", "2026-12-03T00:00:00Z", {},
         )
-        signed = sign_envelope(envelope, b"key")
+        signed = sign_envelope(envelope, b"l" * 32)
         self.assertTrue(verify_envelope(
-            signed, b"key", "DreamCo-Technologies/dreamco-data-science"
+            signed, b"l" * 32, "DreamCo-Technologies/dreamco-data-science"
         ))
 
     def test_required_field_completeness_is_reported(self):
