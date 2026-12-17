@@ -84,7 +84,7 @@
       "tests/test_runtime.py"
     ],
     "benchmarks": [],
-    "last_verified_commit": "161935d19fe0c1d5547502cf59ca75a4eb5343dc"
+    "last_verified_commit": "25ab8b2e2ea613c1285416f70a421ea38689cd26"
   },
   "notes": "A bounded read-only task adapter and authenticated FastAPI router are implemented but remain runtime-unverified. The router requires a host authenticated principal, principal-bound approval verifier, HMAC key providers, exact source commit, and durable replay protection. SQLiteNonceStore provides single-host atomic replay protection; multi-instance deployments must inject a shared database-backed consumer. No central Buddy production integration, external data access, model training, or commercial data-rights approval is claimed."
 }
