@@ -282,7 +282,19 @@ def execute_task(
 
     try:
         approval_payload = json.loads(_json_bytes(task_snapshot["approval"]))
-        approval_context = json.loads(_json_bytes(task_snapshot))
+        approval_context = {
+            "task_id": task_snapshot["task_id"],
+            "capability_id": task_snapshot["capability_id"],
+            "target_repository": task_snapshot["target_repository"],
+            "target_commit": task_snapshot["target_commit"],
+            "operation": task_snapshot["operation"],
+            "objective": task_snapshot["objective"],
+            "issued_at": task_snapshot["issued_at"],
+            "expires_at": task_snapshot["expires_at"],
+            "nonce": task_snapshot["nonce"],
+            "key_id": task_snapshot["key_id"],
+            "input_sha256": hashlib.sha256(_json_bytes(task_snapshot["inputs"])).hexdigest(),
+        }
         approved = approval_verifier(approval_payload, approval_context)
     except Exception as exc:
         raise TaskValidationError("APPROVAL_CHECK_FAILED", "Host approval verification failed closed.") from exc
