@@ -29,3 +29,23 @@ python -m unittest discover -s tests -v
 
 ## Buddy capability manifest
 `.dreamco/capability.json` describes implemented but runtime-unverified offline data operations. It does not claim external data connectivity, training, or production readiness.
+
+
+## Buddy task adapter
+
+The package exports a local read-only adapter through `dreamco_data_science.execute_task`. It accepts only the six operations listed in README.md and enforces a strict task shape, HMAC signature, key ID, exact target commit, short expiry, per-invocation host approval, and replay prevention.
+
+The host must inject:
+- a trusted approval verifier tied to the authenticated principal and policy decision;
+- an atomic persistent nonce consumer (an in-memory set is not sufficient in production);
+- separate secret-manager-backed task-verification and result-signing HMAC keys (at least 32 bytes each) and key identifiers;
+- the exact source commit SHA that is actually running.
+
+Discovery remains read-only and does not execute repository code. The adapter returns aggregate results and signed provenance hashes, never source rows. Missing host dependencies fail closed. The adapter's existence does not establish central Buddy runtime integration or production readiness.
+
+
+### Statistical interpretation limits
+
+- Welch comparison assumes independent observations and returns a two-sided p-value. It does not verify random assignment, does not apply a multiple-comparison correction, and does not authorize a causal conclusion.
+- IQR anomaly detection returns fences and a capped set of row positions; it never returns outlier cell values.
+- Neither operation replaces experiment design/power analysis, seasonality-aware anomaly models, independent holdout evaluation, or owner-approved interpretation.
